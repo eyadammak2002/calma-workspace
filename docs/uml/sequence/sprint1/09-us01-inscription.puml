@@ -1,0 +1,103 @@
+@startuml
+title US01 - Inscription d'un utilisateur
+autonumber
+skinparam maxMessageSize 250
+
+actor Visiteur
+actor Parent
+boundary Register
+control AuthService
+control AuthController
+participant UserServiceImpl
+participant UserRepository
+participant ParentLiaisonService
+participant EmailService
+database MySQL
+
+Visiteur -> Register : Remplit nom, prénom, email, mot de passe et profil
+opt Profil ELEVE_SECONDAIRE choisi
+    Register -> Register : Rend obligatoire le champ email du parent
+    Register --> Visiteur : Affiche le champ email du parent ou tuteur légal
+    Visiteur -> Register : Saisit l'email de son parent
+end
+Visiteur -> Register : Valide le formulaire
+Register -> Register : onSubmit : champs requis, email valide, mot de passe de 8 à 72 caractères, profil choisi, email du parent valide si élève du secondaire
+
+alt Formulaire invalide
+    Register --> Visiteur : Affiche les erreurs sous les champs, aucune requête
+else Formulaire valide
+    Register -> AuthService : register(request)
+    AuthService -> AuthController : POST /api/auth/register (route publique)
+    AuthController -> AuthController : Valide le corps (@Valid RegisterRequest)
+
+    alt Champ manquant ou invalide
+        AuthController --> AuthService : 400 Bad Request + fieldErrors
+        AuthService --> Register : Erreur HTTP (onError)
+        Register --> Visiteur : Affiche le message du serveur sous chaque champ
+    else Corps valide
+        AuthController -> UserServiceImpl : register(request)
+        UserServiceImpl -> UserServiceImpl : normalizeEmail(email)
+        UserServiceImpl -> UserRepository : existsByEmail(email)
+        UserRepository -> MySQL : SELECT users WHERE email
+        MySQL --> UserRepository : Résultat
+        UserRepository --> UserServiceImpl : Email existant ou non
+
+        alt Email déjà utilisé
+            UserServiceImpl --> AuthController : EmailAlreadyUsedException
+            AuthController --> AuthService : 409 Conflict + fieldErrors (email)
+            AuthService --> Register : Erreur HTTP (onError)
+            Register --> Visiteur : Affiche Cet email est déjà utilisé sous le champ email
+        else Profil ELEVE_SECONDAIRE et email du parent absent ou identique à celui de l'élève
+            UserServiceImpl --> AuthController : BusinessValidationException (emailParent)
+            AuthController --> AuthService : 400 Bad Request + fieldErrors (emailParent)
+            AuthService --> Register : Erreur HTTP (onError)
+            Register --> Visiteur : Affiche l'erreur sous le champ email du parent
+        else Email libre et données valides
+            UserServiceImpl -> UserServiceImpl : toEntity : mot de passe haché (BCrypt), rôle INSCRIT, compte actif, email du parent enregistré si élève
+            UserServiceImpl -> UserRepository : saveAndFlush(user)
+            UserRepository -> MySQL : INSERT INTO users
+
+            alt Inscription concurrente avec le même email
+                MySQL --> UserRepository : DataIntegrityViolationException
+                UserRepository --> UserServiceImpl : DataIntegrityViolationException
+                UserServiceImpl --> AuthController : EmailAlreadyUsedException
+                AuthController --> AuthService : 409 Conflict
+                AuthService --> Register : Erreur HTTP (onError)
+                Register --> Visiteur : Affiche Cet email est déjà utilisé
+            else Enregistrement réussi
+                MySQL --> UserRepository : id généré
+                UserRepository --> UserServiceImpl : User
+
+                opt Profil ELEVE_SECONDAIRE
+                    UserServiceImpl -> ParentLiaisonService : inviter(eleve, emailParent)
+                    ParentLiaisonService -> UserRepository : findByEmail(emailParent)
+                    UserRepository -> MySQL : SELECT users WHERE email
+                    MySQL --> UserRepository : Utilisateur ou aucun résultat
+                    UserRepository --> ParentLiaisonService : Optional de User
+                    alt Un compte PARENT existe déjà pour cet email
+                        ParentLiaisonService -> EmailService : envoyerLiaisonParent(eleve, emailParent)
+                        EmailService --> Parent : Email : votre enfant est lié à votre compte parent
+                        EmailService --> ParentLiaisonService : Email envoyé
+                    else Aucun compte parent
+                        ParentLiaisonService -> ParentLiaisonService : Enregistre une invitation avec un lien d'activation
+                        ParentLiaisonService -> EmailService : envoyerInvitationParent(invitation)
+                        EmailService --> Parent : Email : invitation à créer son compte parent pour suivre son enfant
+                        EmailService --> ParentLiaisonService : Email envoyé
+                    end
+                    ParentLiaisonService --> UserServiceImpl : Parent invité
+                end
+
+                UserServiceImpl --> AuthController : UserResponse (sans mot de passe)
+                AuthController --> AuthService : 201 Created
+                AuthService --> Register : UserResponse
+                Register -> Register : onSuccess : vide le formulaire
+                Register --> Visiteur : Redirige vers /login?registered=1 (message de succès, email pré-rempli)
+            end
+        end
+    end
+end
+
+opt Serveur injoignable (statut 0)
+    Register --> Visiteur : Affiche Impossible de joindre le serveur
+end
+@enduml

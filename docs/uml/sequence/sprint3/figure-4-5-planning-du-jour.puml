@@ -1,0 +1,71 @@
+@startuml
+title US18 et US19 - Planning du jour
+autonumber
+skinparam maxMessageSize 250
+
+actor Gerant as "Gérant"
+boundary SuiviPlanning
+control PlanningService <<Angular>>
+control PlanningController
+control SalleController
+participant PlanningServiceImpl
+participant SalleServiceImpl
+participant SalleRepository
+participant ReservationRepository
+database MySQL
+
+ref over Gerant, SuiviPlanning, PlanningService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+Gerant -> SuiviPlanning : Ouvre le planning depuis son tableau de bord
+SuiviPlanning -> PlanningService : planningDuJour(date)
+PlanningService -> PlanningController : GET /api/planning/jour?date
+PlanningController -> PlanningServiceImpl : planningDuJour(date)
+PlanningServiceImpl -> SalleRepository : findAllByActifTrue()
+SalleRepository -> MySQL : SELECT salles actives
+MySQL --> SalleRepository : Salles actives
+SalleRepository --> PlanningServiceImpl : Liste de salles
+PlanningServiceImpl -> ReservationRepository : findConfirmeesDuJour(debut, fin)
+ReservationRepository -> MySQL : SELECT reservations du jour
+MySQL --> ReservationRepository : Réservations confirmées du jour
+ReservationRepository --> PlanningServiceImpl : Liste de réservations
+PlanningServiceImpl -> PlanningServiceImpl : Regroupe les réservations par salle et par créneau
+PlanningServiceImpl --> PlanningController : Liste de SallePlanningResponse
+PlanningController --> PlanningService : 200 OK
+PlanningService --> SuiviPlanning : Planning par salle
+
+SuiviPlanning -> PlanningService : occupationActuelle()
+PlanningService -> SalleController : GET /api/salles/occupation-actuelle
+SalleController -> SalleServiceImpl : occupationActuelle()
+SalleServiceImpl -> SalleRepository : findAllByActifTrue()
+SalleRepository -> MySQL : SELECT salles actives
+MySQL --> SalleRepository : Salles actives
+SalleRepository --> SalleServiceImpl : Liste de salles
+SalleServiceImpl -> ReservationRepository : findConfirmeesDuJour(debut, fin)
+ReservationRepository -> MySQL : SELECT reservations du jour
+MySQL --> ReservationRepository : Réservations confirmées du jour
+ReservationRepository --> SalleServiceImpl : Liste de réservations
+SalleServiceImpl -> SalleServiceImpl : Détermine l'état de chaque salle à l'heure actuelle (OCCUPEE, RESERVATION_A_VENIR ou LIBRE)
+SalleServiceImpl --> SalleController : Liste de SalleOccupationResponse
+SalleController --> PlanningService : 200 OK
+PlanningService --> SuiviPlanning : État d'occupation des salles
+
+alt Journée avec réservations
+    SuiviPlanning --> Gerant : Affiche le planning par salle et par créneau (inscrit, horaire, type de réservation)
+    SuiviPlanning --> Gerant : Affiche l'état de chaque salle (occupée, réservation à venir ou libre)
+else Aucune réservation ce jour
+    SuiviPlanning --> Gerant : Affiche un planning vide et toutes les salles libres
+end
+
+Gerant -> SuiviPlanning : Choisit une autre date
+SuiviPlanning -> SuiviPlanning : onDateChange : vide le planning affiché
+SuiviPlanning -> PlanningService : planningDuJour(nouvelle date)
+PlanningService -> PlanningController : GET /api/planning/jour?date
+PlanningController -> PlanningServiceImpl : planningDuJour(date)
+PlanningServiceImpl -> PlanningServiceImpl : Charge les salles actives et les réservations de cette date, puis les regroupe par salle
+PlanningServiceImpl --> PlanningController : Liste de SallePlanningResponse
+PlanningController --> PlanningService : 200 OK
+PlanningService --> SuiviPlanning : Planning de la nouvelle date
+SuiviPlanning --> Gerant : Affiche le planning de la date choisie
+@enduml

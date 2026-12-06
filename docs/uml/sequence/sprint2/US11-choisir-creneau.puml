@@ -1,0 +1,85 @@
+@startuml
+title US11 - Choisir un créneau disponible
+autonumber
+skinparam maxMessageSize 250
+
+actor Inscrit
+boundary Reserver
+boundary ReservationDialog
+control ReservationService <<Angular>>
+control SalleController
+control ReservationController
+participant CreneauServiceImpl
+participant ReservationServiceImpl
+participant ReservationRepository
+database MySQL
+
+ref over Inscrit, Reserver, ReservationService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+Inscrit -> Reserver : Ouvre la page Réserver (/reserver)
+Reserver -> ReservationService : disponibilites(date)
+ReservationService --> Reserver : Salles actives et créneaux libres du jour (GET /api/salles/disponibilites)
+Reserver --> Inscrit : Affiche les salles disponibles
+Inscrit -> Reserver : Choisit une salle et clique sur « Réserver »
+Reserver -> ReservationDialog : Ouvre le formulaire de réservation de la salle
+ReservationDialog --> Inscrit : Affiche le formulaire
+Inscrit -> ReservationDialog : Saisit la date, le type et le nombre de participants
+ReservationDialog -> ReservationDialog : criteres : date future et participants valides
+
+alt Formulaire invalide
+    ReservationDialog --> Inscrit : Affiche les erreurs sous les champs, aucune requête
+else Formulaire valide
+    ReservationDialog -> ReservationService : creneauxValides(salleId, date, participants)
+    ReservationService -> SalleController : GET /api/salles/{id}/creneaux-valides
+    SalleController -> CreneauServiceImpl : creneauxValides(salleId, date, participants)
+    CreneauServiceImpl -> CreneauServiceImpl : Vérifie la salle, la date et le nombre de participants
+
+    alt Règle non respectée
+        CreneauServiceImpl --> SalleController : BusinessValidationException
+        SalleController --> ReservationService : 400 Des champs sont invalides
+        ReservationService --> ReservationDialog : Erreur HTTP
+        ReservationDialog --> Inscrit : Affiche le message d'erreur
+    else Critères valides
+        CreneauServiceImpl -> ReservationRepository : findChevauchements(salleId, date)
+        ReservationRepository -> MySQL : SELECT reservations
+        MySQL --> ReservationRepository : Réservations du jour
+        ReservationRepository --> CreneauServiceImpl : Occupations
+        CreneauServiceImpl -> CreneauServiceImpl : Calcule les créneaux libres selon les horaires, la durée maximale et le battement
+        CreneauServiceImpl --> SalleController : CreneauxValidesResponse
+        SalleController --> ReservationService : 200 OK
+        ReservationService --> ReservationDialog : CreneauxValidesResponse
+        ReservationDialog --> Inscrit : Affiche les heures de début disponibles
+
+        Inscrit -> ReservationDialog : Choisit l'heure de début
+        ReservationDialog --> Inscrit : Affiche les heures de fin possibles
+        Inscrit -> ReservationDialog : Choisit l'heure de fin
+        ReservationDialog -> ReservationService : validateSlot(request)
+        ReservationService -> ReservationController : POST /api/reservations/validate-slot
+        ReservationController -> ReservationServiceImpl : validerCreneau(email, request)
+        ReservationServiceImpl -> ReservationRepository : findChevauchements(salleId, debut, fin)
+        ReservationRepository -> MySQL : SELECT reservations
+        MySQL --> ReservationRepository : Réservations en conflit
+        ReservationRepository --> ReservationServiceImpl : Liste des conflits
+        ReservationServiceImpl -> ReservationServiceImpl : Vérifie les règles du type et le temps de battement
+
+        alt Règle non respectée
+            ReservationServiceImpl --> ReservationController : BusinessValidationException
+            ReservationController --> ReservationService : 400 Des champs sont invalides
+            ReservationService --> ReservationDialog : Erreur HTTP
+            ReservationDialog --> Inscrit : Affiche « Ce créneau ne peut pas être réservé »
+        else Créneau déjà réservé ou battement non respecté
+            ReservationServiceImpl --> ReservationController : ReservationConflictException
+            ReservationController --> ReservationService : 409 Ce créneau n'est pas disponible
+            ReservationService --> ReservationDialog : Erreur HTTP
+            ReservationDialog --> Inscrit : Affiche le conflit
+        else Créneau réservable
+            ReservationServiceImpl --> ReservationController : ValidationCreneauResponse
+            ReservationController --> ReservationService : 200 OK
+            ReservationService --> ReservationDialog : ValidationCreneauResponse
+            ReservationDialog --> Inscrit : Affiche « Créneau disponible » et active « Voir le récapitulatif »
+        end
+    end
+end
+@enduml

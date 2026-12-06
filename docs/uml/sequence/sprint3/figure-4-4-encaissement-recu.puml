@@ -1,0 +1,99 @@
+@startuml
+title US16 et US17 - Encaissement et reçu
+autonumber
+skinparam maxMessageSize 250
+
+actor AgentPaiement as "Agent de paiement"
+boundary PaiementReservations
+boundary EncaisserDialog
+boundary RecuDialog
+control PaiementService <<Angular>>
+control PaiementController
+participant PaiementServiceImpl
+participant PdfRecuService
+participant ReservationRepository
+participant PaiementRepository
+database MySQL
+
+ref over AgentPaiement, PaiementReservations, PaiementService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+AgentPaiement -> PaiementReservations : Ouvre la liste des réservations à encaisser
+PaiementReservations -> PaiementService : aEncaisser()
+PaiementService -> PaiementController : GET /api/paiements/a-encaisser
+PaiementController -> PaiementServiceImpl : listReservationsAEncaisser()
+PaiementServiceImpl -> ReservationRepository : findAEncaisser()
+ReservationRepository -> MySQL : SELECT reservations
+MySQL --> ReservationRepository : Réservations confirmées en attente de paiement
+ReservationRepository --> PaiementServiceImpl : Liste de réservations
+PaiementServiceImpl --> PaiementController : Liste de ReservationAEncaisserResponse
+PaiementController --> PaiementService : 200 OK
+PaiementService --> PaiementReservations : Réservations à encaisser
+PaiementReservations --> AgentPaiement : Affiche les réservations (inscrit, salle, date, montant)
+
+AgentPaiement -> PaiementReservations : Choisit une réservation et clique sur « Encaisser »
+PaiementReservations -> EncaisserDialog : Ouvre le formulaire d'encaissement
+EncaisserDialog --> AgentPaiement : Affiche le montant à encaisser
+AgentPaiement -> EncaisserDialog : Choisit le mode de paiement (ESPECES ou CARTE) et clique sur « Confirmer »
+EncaisserDialog -> EncaisserDialog : confirmer : mode de paiement choisi
+
+alt Formulaire invalide
+    EncaisserDialog --> AgentPaiement : Affiche l'erreur, aucune requête
+else Formulaire valide
+    EncaisserDialog -> PaiementService : enregistrer(reservationId, modePaiement)
+    PaiementService -> PaiementController : POST /api/paiements
+    PaiementController -> PaiementServiceImpl : enregistrerPaiement(email, request)
+    PaiementServiceImpl -> ReservationRepository : findById(reservationId)
+    ReservationRepository -> MySQL : SELECT reservations WHERE id
+    MySQL --> ReservationRepository : Réservation
+    ReservationRepository --> PaiementServiceImpl : Réservation
+    PaiementServiceImpl -> PaiementServiceImpl : Vérifie que la réservation n'est ni annulée, ni déjà payée, et qu'un montant est calculé
+
+    alt Règle non respectée
+        PaiementServiceImpl --> PaiementController : BusinessValidationException
+        PaiementController --> PaiementService : 400 Réservation déjà payée, annulée ou sans montant
+        PaiementService --> EncaisserDialog : Erreur HTTP
+        EncaisserDialog --> AgentPaiement : Affiche le message d'erreur
+    else Paiement accepté
+        PaiementServiceImpl -> PaiementRepository : save(paiement, montant, modePaiement)
+        PaiementRepository -> MySQL : INSERT paiements
+        MySQL --> PaiementRepository : Paiement enregistré
+        PaiementRepository --> PaiementServiceImpl : Paiement
+        PaiementServiceImpl -> PaiementServiceImpl : Attribue la référence du reçu (REC-année-numéro)
+        PaiementServiceImpl -> ReservationRepository : save(reservation, statutPaiement = PAYE)
+        ReservationRepository -> MySQL : UPDATE reservations
+        MySQL --> ReservationRepository : Réservation payée
+        ReservationRepository --> PaiementServiceImpl : Réservation
+        PaiementServiceImpl --> PaiementController : PaiementResponse (référence du reçu)
+        PaiementController --> PaiementService : 201 Created
+        PaiementService --> EncaisserDialog : PaiementResponse
+        EncaisserDialog --> AgentPaiement : Affiche la confirmation du paiement et sa référence
+
+        AgentPaiement -> EncaisserDialog : Clique sur « Voir le reçu »
+        EncaisserDialog -> RecuDialog : Ouvre le reçu du paiement
+        RecuDialog -> PaiementService : recu(paiementId)
+        PaiementService -> PaiementController : GET /api/paiements/{id}/recu
+        PaiementController -> PaiementServiceImpl : getRecu(paiementId)
+        PaiementServiceImpl -> PaiementRepository : findById(paiementId)
+        PaiementRepository -> MySQL : SELECT paiements WHERE id
+        MySQL --> PaiementRepository : Paiement
+        PaiementRepository --> PaiementServiceImpl : Paiement
+        PaiementServiceImpl --> PaiementController : RecuResponse
+        PaiementController --> PaiementService : 200 OK
+        PaiementService --> RecuDialog : Données du reçu
+        RecuDialog --> AgentPaiement : Affiche le reçu (référence, inscrit, salle, montant, mode de paiement)
+
+        AgentPaiement -> RecuDialog : Clique sur « Télécharger le PDF »
+        RecuDialog -> PaiementService : recuPdf(paiementId)
+        PaiementService -> PaiementController : GET /api/paiements/{id}/recu/pdf
+        PaiementController -> PaiementServiceImpl : getRecu(paiementId)
+        PaiementServiceImpl --> PaiementController : RecuResponse
+        PaiementController -> PdfRecuService : generer(recu)
+        PdfRecuService --> PaiementController : Reçu au format PDF
+        PaiementController --> PaiementService : 200 OK (fichier PDF)
+        PaiementService --> RecuDialog : Fichier PDF
+        RecuDialog --> AgentPaiement : Télécharge le reçu PDF
+    end
+end
+@enduml

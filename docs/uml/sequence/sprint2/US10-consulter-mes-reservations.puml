@@ -1,0 +1,39 @@
+@startuml
+title US10 - Consulter mes réservations à venir et passées
+autonumber
+skinparam maxMessageSize 250
+
+actor Inscrit
+boundary MesReservationsPage
+control ReservationService <<Angular>>
+control ReservationController
+participant ReservationServiceImpl
+participant ReservationRepository
+database MySQL
+
+ref over Inscrit, MesReservationsPage, ReservationService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+Inscrit -> MesReservationsPage : Clique sur « Mes réservations »
+MesReservationsPage -> ReservationService : mesReservations()
+ReservationService -> ReservationController : GET /api/reservations/me
+ReservationController -> ReservationServiceImpl : mesReservations(email)
+ReservationServiceImpl -> ReservationRepository : findByUserIdWithSalle(userId)
+ReservationRepository -> MySQL : SELECT reservations
+MySQL --> ReservationRepository : Réservations de l'inscrit
+ReservationRepository --> ReservationServiceImpl : Liste de réservations
+ReservationServiceImpl -> ReservationServiceImpl : Classe les réservations en « à venir » et « passées »
+ReservationServiceImpl --> ReservationController : MesReservationsResponse
+ReservationController --> ReservationService : 200 OK
+ReservationService --> MesReservationsPage : MesReservationsResponse
+
+alt Aucune réservation
+    MesReservationsPage --> Inscrit : Affiche « Aucune réservation »
+else Réservations trouvées
+    MesReservationsPage --> Inscrit : Affiche les réservations à venir (salle, date, créneau, statut, montant)
+    Inscrit -> MesReservationsPage : Clique sur l'onglet « Passées »
+    MesReservationsPage -> MesReservationsPage : select(onglet)
+    MesReservationsPage --> Inscrit : Affiche les réservations passées
+end
+@enduml

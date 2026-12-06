@@ -1,0 +1,111 @@
+@startuml
+title US09 - Réserver une salle
+autonumber
+skinparam maxMessageSize 250
+
+actor Inscrit
+boundary Reserver
+boundary ReservationDialog
+boundary ConfirmationReservation
+control ReservationService <<Angular>>
+control ReservationController
+participant ReservationServiceImpl
+participant SalleRepository
+participant ReservationRepository
+participant ReservationNotificationService
+database MySQL
+
+ref over Inscrit, Reserver, ReservationService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+Inscrit -> Reserver : Ouvre la page Réserver (/reserver)
+Reserver -> ReservationService : disponibilites(date)
+ReservationService --> Reserver : Salles actives et créneaux libres du jour (GET /api/salles/disponibilites)
+Reserver --> Inscrit : Affiche les salles disponibles
+Inscrit -> Reserver : Choisit une salle et clique sur « Réserver »
+Reserver -> ReservationDialog : Ouvre le formulaire de réservation de la salle
+ReservationDialog --> Inscrit : Affiche le formulaire
+Inscrit -> ReservationDialog : Saisit la date, le type (INDIVIDUELLE ou GROUPE) et le nombre de participants
+
+ref over Inscrit, ReservationDialog, ReservationService
+  Choix d'un créneau disponible (voir US11 - Choisir un créneau)
+end ref
+
+Inscrit -> ReservationDialog : Clique sur « Voir le récapitulatif »
+ReservationDialog -> ReservationDialog : demanderApercu : formulaire valide et créneau pré-validé
+
+alt Formulaire invalide
+    ReservationDialog --> Inscrit : Affiche les erreurs sous les champs, aucune requête
+else Formulaire valide
+    ReservationDialog -> ReservationService : preview(request)
+    ReservationService -> ReservationController : POST /api/reservations/preview
+    ReservationController -> ReservationServiceImpl : previewReservation(email, request)
+    ReservationServiceImpl -> ReservationServiceImpl : Vérifie le créneau, calcule le meilleur tarif (horaire ou journalier) et l'avantage d'abonnement
+    ReservationServiceImpl --> ReservationController : ReservationPreviewResponse
+    ReservationController --> ReservationService : 200 OK
+    ReservationService --> ReservationDialog : ReservationPreviewResponse
+    ReservationDialog --> Inscrit : Affiche le récapitulatif (salle, créneau, montant)
+
+    Inscrit -> ReservationDialog : Clique sur « Confirmer la réservation »
+    ReservationDialog -> ReservationService : create(request)
+    ReservationService -> ReservationController : POST /api/reservations
+    ReservationController -> ReservationServiceImpl : creerReservation(email, request)
+    ReservationServiceImpl -> ReservationServiceImpl : inscritConnecte : compte actif et rôle INSCRIT
+
+    alt Profil ELEVE_SECONDAIRE
+        ref over ReservationServiceImpl, ReservationRepository, MySQL
+          Réservation avec acceptation parentale (voir US09b)
+        end ref
+    else Autre profil (ETUDIANT, DEVELOPPEUR, ENTREPRENEUR)
+        ReservationServiceImpl -> SalleRepository : findByIdForUpdate(salleId)
+        SalleRepository -> MySQL : SELECT salles WHERE id
+        MySQL --> SalleRepository : Salle ou aucun résultat
+        SalleRepository --> ReservationServiceImpl : Optional de Salle
+        ReservationServiceImpl -> ReservationServiceImpl : Vérifie la salle active, les participants, le créneau futur et les règles du type
+        ReservationServiceImpl -> ReservationRepository : findChevauchements(salleId, debut, fin, battement)
+        ReservationRepository -> MySQL : SELECT reservations
+        MySQL --> ReservationRepository : Réservations en conflit
+        ReservationRepository --> ReservationServiceImpl : Liste des conflits
+
+        alt Règle non respectée
+            ReservationServiceImpl --> ReservationController : BusinessValidationException
+            ReservationController --> ReservationService : 400 Des champs sont invalides
+            ReservationService --> ReservationDialog : Erreur HTTP (onError)
+            ReservationDialog --> Inscrit : Affiche les messages d'erreur
+        else Créneau déjà réservé ou temps de battement non respecté
+            ReservationServiceImpl --> ReservationController : ReservationConflictException
+            ReservationController --> ReservationService : 409 Ce créneau n'est pas disponible
+            ReservationService --> ReservationDialog : Erreur HTTP (onError)
+            ReservationDialog -> ReservationDialog : rechargerCreneaux
+            ReservationDialog --> Inscrit : Affiche le conflit et les créneaux mis à jour
+        else Créneau libre
+            ReservationServiceImpl -> ReservationServiceImpl : calculerMeilleurTarif et avantage d'abonnement
+            ReservationServiceImpl -> ReservationRepository : save(reservation, statutPaiement = EN_ATTENTE)
+            ReservationRepository -> MySQL : INSERT reservations
+            MySQL --> ReservationRepository : Réservation enregistrée
+            ReservationRepository --> ReservationServiceImpl : Reservation
+            ReservationServiceImpl -> ReservationNotificationService : reservationCreee(reservation)
+            ReservationNotificationService --> Inscrit : Email : confirmation de réservation (lien de confirmation)
+            ReservationNotificationService --> ReservationServiceImpl : Email envoyé
+            ReservationServiceImpl --> ReservationController : ReservationCreatedResponse
+            ReservationController --> ReservationService : 201 Created
+            ReservationService --> ReservationDialog : ReservationCreatedResponse
+            ReservationDialog --> Inscrit : Affiche la réservation et invite à la confirmer depuis l'email
+
+            Inscrit -> ConfirmationReservation : Ouvre le lien de confirmation de l'email
+            ConfirmationReservation -> ReservationService : confirmer(token)
+            ReservationService -> ReservationController : POST /api/reservations/confirmation/{token}
+            ReservationController -> ReservationServiceImpl : confirmerReservation(token)
+            ReservationServiceImpl -> ReservationRepository : save(statut = CONFIRMEE)
+            ReservationRepository -> MySQL : UPDATE reservations
+            MySQL --> ReservationRepository : Réservation mise à jour
+            ReservationRepository --> ReservationServiceImpl : Reservation
+            ReservationServiceImpl --> ReservationController : ReservationResponse
+            ReservationController --> ReservationService : 200 OK
+            ReservationService --> ConfirmationReservation : ReservationResponse
+            ConfirmationReservation --> Inscrit : Affiche « Réservation confirmée »
+        end
+    end
+end
+@enduml

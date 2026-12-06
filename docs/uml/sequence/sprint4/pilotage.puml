@@ -1,0 +1,63 @@
+@startuml
+title USxx - Pilotage
+autonumber
+skinparam maxMessageSize 250
+
+actor Gerant as "Gérant"
+boundary GerantDashboard
+control DashboardService <<Angular>>
+control GerantDashboardController
+participant DashboardServiceImpl
+participant SalleRepository
+participant ReservationRepository
+participant ReservationPresenceRepository
+participant PaiementRepository
+database MySQL
+
+ref over Gerant, GerantDashboard, DashboardService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+Gerant -> GerantDashboard : Ouvre son tableau de bord
+GerantDashboard -> DashboardService : get(periode)
+DashboardService -> GerantDashboardController : GET /api/gerant/dashboard?periode
+GerantDashboardController -> DashboardServiceImpl : getDashboard(periode)
+DashboardServiceImpl -> SalleRepository : countByActifTrue()
+SalleRepository -> MySQL : SELECT salles actives
+MySQL --> SalleRepository : Nombre de salles actives
+SalleRepository --> DashboardServiceImpl : Nombre de salles actives
+DashboardServiceImpl -> ReservationRepository : countSallesActivesOccupees(debut, fin)
+ReservationRepository -> MySQL : SELECT reservations de la période
+MySQL --> ReservationRepository : Salles réservées
+ReservationRepository --> DashboardServiceImpl : Nombre de salles occupées
+DashboardServiceImpl -> ReservationPresenceRepository : findByReservationIdIn(reservationIds)
+ReservationPresenceRepository -> MySQL : SELECT presences
+MySQL --> ReservationPresenceRepository : Check-ins enregistrés
+ReservationPresenceRepository --> DashboardServiceImpl : Liste de présences
+DashboardServiceImpl -> DashboardServiceImpl : Calcule l'occupation des salles à partir des réservations et des check-ins
+DashboardServiceImpl -> PaiementRepository : findAll(periode)
+PaiementRepository -> MySQL : SELECT paiements de la période
+MySQL --> PaiementRepository : Paiements enregistrés
+PaiementRepository --> DashboardServiceImpl : Liste de paiements
+DashboardServiceImpl -> DashboardServiceImpl : Calcule les revenus à partir des paiements enregistrés
+DashboardServiceImpl --> GerantDashboardController : DashboardResponse
+GerantDashboardController --> DashboardService : 200 OK
+DashboardService --> GerantDashboard : Indicateurs de la période
+
+alt Données présentes pour la période
+    GerantDashboard --> Gerant : Affiche l'occupation des salles et les revenus mis à jour
+else Aucune donnée pour la période
+    GerantDashboard --> Gerant : Affiche des indicateurs à zéro
+end
+
+Gerant -> GerantDashboard : Choisit une autre période
+GerantDashboard -> GerantDashboard : changePeriode : enregistre la période choisie
+GerantDashboard -> DashboardService : get(periode)
+DashboardService -> GerantDashboardController : GET /api/gerant/dashboard?periode
+GerantDashboardController -> DashboardServiceImpl : getDashboard(periode)
+DashboardServiceImpl -> DashboardServiceImpl : Recalcule l'occupation et les revenus de la nouvelle période
+DashboardServiceImpl --> GerantDashboardController : DashboardResponse
+GerantDashboardController --> DashboardService : 200 OK
+DashboardService --> GerantDashboard : Indicateurs recalculés
+GerantDashboard --> Gerant : Affiche l'occupation et les revenus de la période choisie
+@enduml

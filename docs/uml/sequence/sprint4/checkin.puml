@@ -1,0 +1,70 @@
+@startuml
+title USxx - Check-in
+autonumber
+skinparam maxMessageSize 250
+
+actor AgentSuivi as "Agent de suivi"
+actor Inscrit
+boundary SuiviCheckIn
+control CheckInServiceFront as "CheckInService" <<Angular>>
+control CheckInController
+participant CheckInService
+participant ReservationRepository
+participant ReservationPresenceRepository
+database MySQL
+
+ref over AgentSuivi, SuiviCheckIn, CheckInServiceFront
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+AgentSuivi -> SuiviCheckIn : Ouvre la page de check-in
+SuiviCheckIn --> AgentSuivi : Affiche les réservations du jour et le scanner
+Inscrit -> AgentSuivi : Présente son QR code à son arrivée
+AgentSuivi -> SuiviCheckIn : Scanne le QR code de l'inscrit
+SuiviCheckIn -> CheckInServiceFront : scan(token)
+CheckInServiceFront -> CheckInController : POST /api/suivi/check-ins/scan
+CheckInController -> CheckInService : verifierQr(token)
+CheckInService -> CheckInService : Décode le QR code et en extrait la réservation
+CheckInService -> ReservationRepository : findByIdWithCheckInDetails(reservationId)
+ReservationRepository -> MySQL : SELECT reservations WHERE id
+MySQL --> ReservationRepository : Réservation ou aucun résultat
+ReservationRepository --> CheckInService : Optional de Reservation
+
+alt QR code invalide ou réservation introuvable
+    CheckInService --> CheckInController : Exception (QR code invalide ou réservation introuvable)
+    CheckInController --> CheckInServiceFront : 400 ou 404 QR code invalide ou réservation introuvable
+    CheckInServiceFront --> SuiviCheckIn : Erreur HTTP
+    SuiviCheckIn --> AgentSuivi : Affiche « QR code invalide ou réservation introuvable »
+else Réservation trouvée
+    CheckInService -> ReservationPresenceRepository : findByReservationId(reservationId)
+    ReservationPresenceRepository -> MySQL : SELECT presences WHERE reservation_id
+    MySQL --> ReservationPresenceRepository : Présence ou aucun résultat
+    ReservationPresenceRepository --> CheckInService : Optional de présence
+    CheckInService -> CheckInService : Vérifie que la réservation est confirmée, du jour et dans son créneau
+    CheckInService --> CheckInController : CheckInScanResponse (valide ou non, motif)
+    CheckInController --> CheckInServiceFront : 200 OK
+    CheckInServiceFront --> SuiviCheckIn : Résultat de la vérification
+
+    alt Check-in déjà enregistré
+        SuiviCheckIn --> AgentSuivi : Affiche « Présence déjà enregistrée »
+    else Réservation non valide pour l'arrivée (annulée, non confirmée, autre jour ou hors créneau)
+        SuiviCheckIn --> AgentSuivi : Affiche le motif du refus
+    else Arrivée confirmable
+        SuiviCheckIn --> AgentSuivi : Affiche la réservation (inscrit, salle, créneau) et le bouton « Confirmer l'arrivée »
+        AgentSuivi -> SuiviCheckIn : Clique sur « Confirmer l'arrivée »
+        SuiviCheckIn -> CheckInServiceFront : confirmer(token)
+        CheckInServiceFront -> CheckInController : POST /api/suivi/check-ins/confirm
+        CheckInController -> CheckInService : confirmerArrivee(email, token)
+        CheckInService -> CheckInService : Vérifie à nouveau la réservation et l'absence de présence
+        CheckInService -> ReservationPresenceRepository : saveAndFlush(presence, statut = PRESENT)
+        ReservationPresenceRepository -> MySQL : INSERT presences
+        MySQL --> ReservationPresenceRepository : Présence enregistrée
+        ReservationPresenceRepository --> CheckInService : Présence
+        CheckInService --> CheckInController : CheckInScanResponse (arrivée enregistrée)
+        CheckInController --> CheckInServiceFront : 200 OK
+        CheckInServiceFront --> SuiviCheckIn : Check-in enregistré
+        SuiviCheckIn -> SuiviCheckIn : charger : met à jour la liste des présences du jour
+        SuiviCheckIn --> AgentSuivi : Affiche « Check-in validé » avec la salle, le créneau et le nom de l'inscrit
+    end
+end
+@enduml

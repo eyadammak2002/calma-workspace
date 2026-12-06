@@ -1,0 +1,65 @@
+@startuml
+title US15 - Calcul du prix
+autonumber
+skinparam maxMessageSize 250
+
+actor Inscrit
+boundary ReservationDialog
+control ReservationService <<Angular>>
+control ReservationController
+participant ReservationServiceImpl
+participant TarifServiceImpl
+participant SubscriptionService
+participant TarifRepository
+database MySQL
+
+ref over Inscrit, ReservationDialog, ReservationService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+ref over Inscrit, ReservationDialog, ReservationService
+  Choix de la salle et du créneau (voir US09 - Réserver une salle et US11 - Choisir un créneau)
+end ref
+
+Inscrit -> ReservationDialog : Clique sur « Voir le récapitulatif »
+ReservationDialog -> ReservationDialog : demanderApercu : formulaire valide et créneau pré-validé
+
+alt Formulaire ou créneau invalide
+    ReservationDialog --> Inscrit : Affiche les erreurs sous les champs, aucune requête
+else Formulaire valide
+    ReservationDialog -> ReservationService : preview(request)
+    ReservationService -> ReservationController : POST /api/reservations/preview
+    ReservationController -> ReservationServiceImpl : previewReservation(email, request)
+    ReservationServiceImpl -> ReservationServiceImpl : Vérifie le créneau et calcule sa durée en minutes
+    ReservationServiceImpl -> TarifServiceImpl : calculerMeilleurTarif(typeSalle, dureeMinutes)
+    TarifServiceImpl -> TarifRepository : findByTypeSalle(typeSalle)
+    TarifRepository -> MySQL : SELECT tarifs WHERE type_salle
+    MySQL --> TarifRepository : Tarif ou aucun résultat
+    TarifRepository --> TarifServiceImpl : Optional de Tarif
+
+    alt Aucun tarif défini pour ce type de salle
+        TarifServiceImpl --> ReservationServiceImpl : BusinessValidationException
+        ReservationServiceImpl --> ReservationController : BusinessValidationException
+        ReservationController --> ReservationService : 400 Aucun tarif n'est défini pour ce type de salle
+        ReservationService --> ReservationDialog : Erreur HTTP (onError)
+        ReservationDialog --> Inscrit : Affiche que le montant ne peut pas être calculé
+    else Tarif défini
+        TarifServiceImpl -> TarifServiceImpl : Calcule le montant au tarif horaire selon la durée
+        TarifServiceImpl -> TarifServiceImpl : Compare ce montant au tarif journalier
+
+        alt Montant horaire inférieur ou égal au tarif journalier
+            TarifServiceImpl --> ReservationServiceImpl : CalculTarif (mode HORAIRE, montant horaire)
+        else Tarif journalier moins cher
+            TarifServiceImpl --> ReservationServiceImpl : CalculTarif (mode JOURNALIER, tarif journalier)
+        end
+
+        ReservationServiceImpl -> SubscriptionService : calculerAvantage(userId, typeSalle, debut, fin)
+        SubscriptionService --> ReservationServiceImpl : Avantage d'abonnement (heures incluses)
+        ReservationServiceImpl -> ReservationServiceImpl : Calcule le montant final : montant retenu moins la réduction d'abonnement
+        ReservationServiceImpl --> ReservationController : ReservationPreviewResponse
+        ReservationController --> ReservationService : 200 OK
+        ReservationService --> ReservationDialog : ReservationPreviewResponse
+        ReservationDialog --> Inscrit : Affiche le récapitulatif (salle, créneau, mode de tarif retenu, montant, réduction éventuelle)
+    end
+end
+@enduml

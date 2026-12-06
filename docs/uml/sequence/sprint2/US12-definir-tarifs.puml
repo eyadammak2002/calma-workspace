@@ -1,0 +1,63 @@
+@startuml
+title US12 - Définir les tarifs horaires et journaliers par type de salle
+autonumber
+skinparam maxMessageSize 250
+
+actor Gerant as "Gérant"
+boundary GerantTarifs
+control TarifService <<Angular>>
+control TarifController
+participant TarifServiceImpl
+participant TarifRepository
+database MySQL
+
+ref over Gerant, GerantTarifs, TarifService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+Gerant -> GerantTarifs : Ouvre la page « Tarifs » de l'espace gérant
+GerantTarifs -> TarifService : list()
+TarifService -> TarifController : GET /api/tarifs
+TarifController -> TarifServiceImpl : listTarifs()
+TarifServiceImpl -> TarifRepository : findAll()
+TarifRepository -> MySQL : SELECT tarifs
+MySQL --> TarifRepository : Tarifs enregistrés
+TarifRepository --> TarifServiceImpl : Liste de tarifs
+TarifServiceImpl -> TarifServiceImpl : Ajoute les types de salle sans tarif
+TarifServiceImpl --> TarifController : Liste de TarifResponse
+TarifController --> TarifService : 200 OK
+TarifService --> GerantTarifs : Tarifs par type de salle
+GerantTarifs --> Gerant : Affiche une carte par type de salle
+
+Gerant -> GerantTarifs : Saisit le tarif horaire et le tarif journalier, puis clique sur « Enregistrer »
+GerantTarifs -> GerantTarifs : saveAll : tarifs obligatoires et positifs
+
+alt Formulaire invalide
+    GerantTarifs --> Gerant : Affiche les erreurs sous les champs, aucune requête
+else Formulaire valide
+    GerantTarifs -> TarifService : save(typeSalle, request)
+    TarifService -> TarifController : PUT /api/tarifs/{typeSalle}
+    TarifController -> TarifServiceImpl : upsertTarif(typeSalle, request)
+    TarifServiceImpl -> TarifServiceImpl : Vérifie que le tarif journalier est au moins égal au tarif horaire
+
+    alt Tarif journalier inférieur au tarif horaire
+        TarifServiceImpl --> TarifController : BusinessValidationException
+        TarifController --> TarifService : 400 Le tarif journalier doit être au moins égal au tarif horaire
+        TarifService --> GerantTarifs : Erreur HTTP
+        GerantTarifs --> Gerant : Affiche l'erreur sous le tarif journalier
+    else Tarifs cohérents
+        TarifServiceImpl -> TarifRepository : findByTypeSalle(typeSalle)
+        TarifRepository -> MySQL : SELECT tarifs WHERE type_salle
+        MySQL --> TarifRepository : Tarif existant ou aucun résultat
+        TarifRepository --> TarifServiceImpl : Optional de Tarif
+        TarifServiceImpl -> TarifRepository : saveAndFlush(tarif)
+        TarifRepository -> MySQL : INSERT ou UPDATE tarifs
+        MySQL --> TarifRepository : Tarif enregistré
+        TarifRepository --> TarifServiceImpl : Tarif
+        TarifServiceImpl --> TarifController : TarifEnregistre
+        TarifController --> TarifService : 201 Created (nouveau tarif) ou 200 OK (mise à jour)
+        TarifService --> GerantTarifs : TarifResponse
+        GerantTarifs --> Gerant : Affiche « Tarif enregistré »
+    end
+end
+@enduml

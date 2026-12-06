@@ -1,0 +1,114 @@
+@startuml
+title US09b - Réservation d'un élève du secondaire avec acceptation parentale
+autonumber
+skinparam maxMessageSize 250
+
+actor Inscrit
+actor Parent
+boundary ReservationDialog
+boundary AutorisationParentalePage
+control ReservationService <<Angular>>
+control AutorisationService <<Angular>>
+control ReservationController
+control AutorisationParentaleController
+participant ReservationServiceImpl
+participant AutorisationParentaleServiceImpl
+participant ReservationRepository
+participant AutorisationParentaleRepository
+participant EmailService
+database MySQL
+
+ref over Inscrit, ReservationDialog, ReservationService
+  Connexion de l'utilisateur (voir US02 - Connexion)
+end ref
+
+ref over Inscrit, ReservationDialog, ReservationService
+  Ouverture de la page, choix de la salle, saisie, choix du créneau et récapitulatif (voir US09 - Réserver une salle)
+end ref
+
+Inscrit -> ReservationDialog : Clique sur « Confirmer la réservation »
+ReservationDialog -> ReservationService : create(request)
+ReservationService -> ReservationController : POST /api/reservations
+ReservationController -> ReservationServiceImpl : creerReservation(email, request)
+ReservationServiceImpl -> ReservationServiceImpl : Profil ELEVE_SECONDAIRE : récupère l'email du parent
+
+alt Email du parent absent ou invalide
+    ReservationServiceImpl --> ReservationController : BusinessValidationException
+    ReservationController --> ReservationService : 400 Email du parent invalide
+    ReservationService --> ReservationDialog : Erreur HTTP (onError)
+    ReservationDialog --> Inscrit : Affiche l'erreur sous le champ email du parent
+else Email du parent valide
+    ReservationServiceImpl -> ReservationServiceImpl : Vérifie la salle, les participants et le créneau (comme US09)
+    ReservationServiceImpl -> ReservationRepository : save(reservation, statut = EN_ATTENTE_AUTORISATION)
+    ReservationRepository -> MySQL : INSERT reservations
+    MySQL --> ReservationRepository : Réservation enregistrée
+    ReservationRepository --> ReservationServiceImpl : Reservation
+    ReservationServiceImpl -> AutorisationParentaleServiceImpl : creerAutorisation(reservation, emailParent)
+    AutorisationParentaleServiceImpl -> AutorisationParentaleRepository : save(autorisation, token)
+    AutorisationParentaleRepository -> MySQL : INSERT autorisations
+    MySQL --> AutorisationParentaleRepository : Demande enregistrée
+    AutorisationParentaleRepository --> AutorisationParentaleServiceImpl : Autorisation
+    AutorisationParentaleServiceImpl -> EmailService : envoyerDemande(autorisation)
+    EmailService --> Parent : Email : confirmation de la réservation de votre enfant (lien de confirmation)
+    EmailService --> Inscrit : Email : réservation en attente de la confirmation de votre parent
+    EmailService --> AutorisationParentaleServiceImpl : Emails envoyés
+    AutorisationParentaleServiceImpl --> ReservationServiceImpl : Demande d'autorisation créée
+    ReservationServiceImpl --> ReservationController : ReservationCreatedResponse
+    ReservationController --> ReservationService : 201 Created
+    ReservationService --> ReservationDialog : ReservationCreatedResponse
+    ReservationDialog --> Inscrit : Affiche la réservation en attente de l'accord du parent
+
+    Parent -> AutorisationParentalePage : Ouvre le lien de confirmation de l'email
+    AutorisationParentalePage -> AutorisationService : getParToken(token)
+    AutorisationService -> AutorisationParentaleController : GET /api/autorisations/public/{token}
+    AutorisationParentaleController -> AutorisationParentaleServiceImpl : getParToken(token)
+    AutorisationParentaleServiceImpl -> AutorisationParentaleRepository : findByToken(token)
+    AutorisationParentaleRepository -> MySQL : SELECT autorisations
+    MySQL --> AutorisationParentaleRepository : Demande
+    AutorisationParentaleRepository --> AutorisationParentaleServiceImpl : Demande
+    AutorisationParentaleServiceImpl --> AutorisationParentaleController : AutorisationParentaleResponse
+    AutorisationParentaleController --> AutorisationService : 200 OK
+    AutorisationService --> AutorisationParentalePage : Demande (élève, salle, créneau)
+    AutorisationParentalePage --> Parent : Affiche la réservation de son enfant
+    Parent -> AutorisationParentalePage : Clique sur « Confirmer »
+    AutorisationParentalePage -> AutorisationService : prendreDecision(token, APPROUVEE)
+    AutorisationService -> AutorisationParentaleController : PATCH /api/autorisations/public/{token}/decision
+    AutorisationParentaleController -> AutorisationParentaleServiceImpl : prendreDecision(token, request)
+    AutorisationParentaleServiceImpl -> AutorisationParentaleServiceImpl : Vérifie que le lien est valide et que le créneau est toujours libre
+
+    alt Lien expiré ou demande déjà traitée
+        AutorisationParentaleServiceImpl --> AutorisationParentaleController : Demande non modifiable
+        AutorisationParentaleController --> AutorisationService : Erreur : lien expiré ou demande déjà traitée
+        AutorisationService --> AutorisationParentalePage : Erreur HTTP
+        AutorisationParentalePage --> Parent : Affiche que le lien n'est plus valable
+    else Créneau pris entre-temps
+        AutorisationParentaleServiceImpl -> ReservationRepository : save(reservation, statut = ANNULEE)
+        ReservationRepository -> MySQL : UPDATE reservations
+        MySQL --> ReservationRepository : Réservation annulée
+        ReservationRepository --> AutorisationParentaleServiceImpl : Reservation
+        AutorisationParentaleServiceImpl -> EmailService : notifierIssue(autorisation)
+        EmailService --> Inscrit : Email : créneau indisponible, réservation non confirmée
+        EmailService --> AutorisationParentaleServiceImpl : Email envoyé
+        AutorisationParentaleServiceImpl --> AutorisationParentaleController : AutorisationParentaleResponse
+        AutorisationParentaleController --> AutorisationService : 200 OK
+        AutorisationService --> AutorisationParentalePage : Créneau indisponible
+        AutorisationParentalePage --> Parent : Affiche que le créneau n'est plus disponible
+    else Créneau toujours libre
+        AutorisationParentaleServiceImpl -> ReservationRepository : save(reservation, statut = CONFIRMEE)
+        ReservationRepository -> MySQL : UPDATE reservations
+        MySQL --> ReservationRepository : Réservation confirmée
+        ReservationRepository --> AutorisationParentaleServiceImpl : Reservation
+        AutorisationParentaleServiceImpl -> AutorisationParentaleRepository : save(autorisation, statut = APPROUVEE)
+        AutorisationParentaleRepository -> MySQL : UPDATE autorisations
+        MySQL --> AutorisationParentaleRepository : Demande approuvée
+        AutorisationParentaleRepository --> AutorisationParentaleServiceImpl : Autorisation
+        AutorisationParentaleServiceImpl -> EmailService : notifierIssue(autorisation)
+        EmailService --> Inscrit : Email : réservation confirmée par votre parent
+        EmailService --> AutorisationParentaleServiceImpl : Email envoyé
+        AutorisationParentaleServiceImpl --> AutorisationParentaleController : AutorisationParentaleResponse
+        AutorisationParentaleController --> AutorisationService : 200 OK
+        AutorisationService --> AutorisationParentalePage : Réservation confirmée
+        AutorisationParentalePage --> Parent : Affiche « Réservation confirmée »
+    end
+end
+@enduml
