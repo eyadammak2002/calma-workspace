@@ -8,7 +8,6 @@ import calmaworkBE.entities.Reservation;
 import calmaworkBE.entities.enums.NotificationChannel;
 import calmaworkBE.entities.enums.NotificationStatus;
 import calmaworkBE.entities.enums.NotificationType;
-import calmaworkBE.entities.enums.StatutPaiement;
 import calmaworkBE.entities.enums.StatutReservation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -84,10 +83,10 @@ public class NotificationDispatchJob {
         if (type == NotificationType.RESERVATION_CANCELLED) {
             return reservation != null && reservation.getStatut() == StatutReservation.ANNULEE;
         }
-        if (reservation == null || reservation.getStatut() != StatutReservation.CONFIRMEE) return false;
-        if (REMINDERS.contains(type) || type == NotificationType.RESERVATION_CONFIRMATION) {
-            return reservation.getStatutPaiement() == StatutPaiement.PAYE;
+        if (type == NotificationType.RESERVATION_PENDING_PARENT) {
+            return reservation != null && reservation.getStatut() == StatutReservation.EN_ATTENTE_AUTORISATION;
         }
+        if (reservation == null || reservation.getStatut() != StatutReservation.CONFIRMEE) return false;
         return true;
     }
 
@@ -108,7 +107,8 @@ public class NotificationDispatchJob {
                 default -> false;
             };
         }
-        if (notification.getNotificationType() == NotificationType.RESERVATION_CONFIRMATION) {
+        if (notification.getNotificationType() == NotificationType.RESERVATION_CONFIRMATION
+                || notification.getNotificationType() == NotificationType.RESERVATION_PENDING_PARENT) {
             return notification.getChannel() == NotificationChannel.IN_APP
                     ? preference.isConfirmationInApp() : preference.isConfirmationEmail();
         }

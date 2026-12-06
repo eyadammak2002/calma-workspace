@@ -1,13 +1,14 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 
 import { StatutAbonnement, SubscriptionPlan, UserSubscription } from '../../models/subscription.models';
 import { SubscriptionService } from '../../services/subscription.service';
 
 @Component({
   selector: 'app-mon-abonnement',
-  imports: [DatePipe, DecimalPipe, MatIconModule],
+  imports: [DatePipe, DecimalPipe, MatIconModule, RouterLink, NgOptimizedImage],
   templateUrl: './mon-abonnement.html',
   styleUrl: './mon-abonnement.scss',
 })
@@ -21,6 +22,41 @@ export class MonAbonnement {
   protected readonly error = signal<string | null>(null);
   protected readonly selectedPlan = signal<SubscriptionPlan | null>(null);
   protected readonly cancelConfirmationId = signal<number | null>(null);
+
+  /** Abonnement dont la période en cours est valide. */
+  protected readonly actif = computed(() =>
+    this.subscriptions().find((s) => s.status === 'ACTIF' && !!s.currentPeriodEnd && new Date(s.currentPeriodEnd) > new Date()) ?? null);
+  protected readonly enAttente = computed(() => this.subscriptions().some((s) => s.status === 'EN_ATTENTE_PAIEMENT'));
+
+  /** « Plus populaire » seulement si une formule a réellement des abonnés (donnée du serveur). */
+  protected readonly populaireId = computed(() => {
+    const best = [...this.plans()].sort((a, b) => b.subscriberCount - a.subscriberCount)[0];
+    return best && best.subscriberCount > 0 ? best.id : null;
+  });
+
+  protected planSalles(types: string[]): string {
+    const noms: Record<string, string> = {
+      SALLE_INDIVIDUELLE: 'individuelles', SALLE_REVISION: 'de révision', SALLE_REUNION: 'de réunion',
+      SALLE_FORMATION_GROUPE: 'de formation',
+    };
+    return types.map((t) => noms[t] ?? t).join(', ');
+  }
+
+  protected progress(s: UserSubscription): number {
+    return s.includedHours ? Math.min(100, (s.usedIncludedHours / s.includedHours) * 100) : 0;
+  }
+
+  protected restantes(s: UserSubscription): number {
+    return Math.max(0, (s.includedHours ?? 0) - s.usedIncludedHours);
+  }
+
+  protected salleLibelles(types: string): string {
+    const noms: Record<string, string> = {
+      SALLE_INDIVIDUELLE: 'individuelles', SALLE_REVISION: 'de révision', SALLE_REUNION: 'de réunion',
+      SALLE_FORMATION_GROUPE: 'de formation',
+    };
+    return 'Salles couvertes : ' + types.split(',').map((t) => noms[t.trim()] ?? t.trim()).join(', ');
+  }
 
   constructor() {
     this.load();

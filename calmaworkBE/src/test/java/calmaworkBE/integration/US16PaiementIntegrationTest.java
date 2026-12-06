@@ -48,6 +48,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class US16PaiementIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String PAIEMENTS = "/api/paiements";
     private static final String A_ENCAISSER = "/api/paiements/a-encaisser";
@@ -108,6 +111,7 @@ class US16PaiementIntegrationTest {
         tarifRepository.deleteAll();
         regleRepository.deleteAll();
         salleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

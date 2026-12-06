@@ -42,6 +42,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class DisponibilitesIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationRepository notificationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String URL = "/api/salles/disponibilites";
     private static final String PASSWORD = "motdepasse123";
@@ -96,10 +101,12 @@ class DisponibilitesIntegrationTest {
 
     @AfterEach
     void nettoyer() {
+        notificationRepository.deleteAll();
         reservationRepository.deleteAll();
         salleRepository.deleteAll();
         regleRepository.deleteAll();
         tarifRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

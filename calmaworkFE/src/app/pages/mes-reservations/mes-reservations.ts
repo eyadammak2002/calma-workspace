@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -25,7 +26,7 @@ type Onglet = 'aVenir' | 'passees';
 /** US12 + US1 : réservations de l'inscrit connecté, en deux onglets « À venir » et « Passées ». */
 @Component({
   selector: 'app-mes-reservations',
-  imports: [MatIconModule, MatProgressSpinnerModule, RouterLink, Alert],
+  imports: [MatIconModule, MatProgressSpinnerModule, RouterLink, Alert, DecimalPipe],
   templateUrl: './mes-reservations.html',
   styleUrl: './mes-reservations.scss',
 })

@@ -31,6 +31,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SubscriptionIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
     private static final String PASSWORD = "motdepasse123";
 
     @Autowired private MockMvc mockMvc;
@@ -64,6 +67,7 @@ class SubscriptionIntegrationTest {
         paymentRepository.deleteAll();
         subscriptionRepository.deleteAll();
         planRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

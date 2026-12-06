@@ -52,6 +52,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class US17RecuIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String PASSWORD = "motdepasse123";
 
@@ -125,6 +128,7 @@ class US17RecuIntegrationTest {
         tarifRepository.deleteAll();
         regleRepository.deleteAll();
         salleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

@@ -52,6 +52,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @TestPropertySource(properties = "calma.notifications.dispatch-interval-ms=3600000")
 class NotificationIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
     private static final String PASSWORD = "motdepasse123";
 
     @Autowired private MockMvc mockMvc;
@@ -102,6 +105,7 @@ class NotificationIntegrationTest {
         preferenceRepository.deleteAll();
         reservationRepository.deleteAll();
         salleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -171,11 +175,22 @@ class NotificationIntegrationTest {
     }
 
     @Test
-    @DisplayName("Une réservation non payée ne génère pas de confirmation définitive")
-    void paiementEnAttenteSansConfirmation() {
+    @DisplayName("La confirmation est envoyée dès la création, sans attendre le paiement")
+    void confirmationDesLaCreation() {
         reservation.setStatutPaiement(StatutPaiement.EN_ATTENTE);
         reservationNotificationService.reservationCreee(reservation);
-        assertThat(notificationRepository.findAll()).isEmpty();
+        assertThat(notificationRepository.findAll())
+                .anyMatch(n -> n.getNotificationType() == NotificationType.RESERVATION_CONFIRMATION);
+    }
+
+    @Test
+    @DisplayName("Élève du secondaire : notification d'attente de validation du parent, sans confirmation")
+    void attenteValidationParent() {
+        reservation.setStatut(calmaworkBE.entities.enums.StatutReservation.EN_ATTENTE_AUTORISATION);
+        reservationNotificationService.reservationCreee(reservation);
+        assertThat(notificationRepository.findAll())
+                .isNotEmpty()
+                .allMatch(n -> n.getNotificationType() == NotificationType.RESERVATION_PENDING_PARENT);
     }
 
     @Test

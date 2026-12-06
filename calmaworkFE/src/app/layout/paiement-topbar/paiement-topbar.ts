@@ -1,47 +1,42 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { ROLE_LABELS } from '../../models/auth.models';
 import { AuthService } from '../../services/auth.service';
 
-interface TopNav { label: string; route: string; }
-
-const TOP_NAV: readonly TopNav[] = [
-  { label: 'Accueil',          route: '/accueil'              },
-  { label: 'Planning',         route: '/planning'             },
-  { label: 'Mes réservations', route: '/paiement/reservations'},
-  { label: 'Mon profil',       route: '/paiement/profil'      },
-  { label: 'Suivi',            route: '/suivi/dashboard'      },
-  { label: 'Paiements',        route: '/paiement/dashboard'   },
-];
-
+/** Barre supérieure de l'espace agent de paiement. */
 @Component({
   selector: 'app-paiement-topbar',
-  imports: [MatIconModule, MatMenuModule, RouterLink, RouterLinkActive],
+  imports: [MatIconModule, MatMenuModule, RouterLink],
   templateUrl: './paiement-topbar.html',
-  styleUrl:    './paiement-topbar.scss',
+  styleUrl: './paiement-topbar.scss',
 })
 export class PaiementTopbar {
   private readonly auth = inject(AuthService);
 
+  private readonly router = inject(Router);
+  protected readonly query = signal('');
+
   readonly openMenu = output<void>();
   readonly logout   = output<void>();
 
-  protected readonly user       = this.auth.currentUser;
-  protected readonly navItems   = TOP_NAV;
-  protected readonly notifCount = signal(2);
+  protected readonly user      = this.auth.currentUser;
+  protected readonly notifCount = signal(0);
+
+  protected search(event: Event): void {
+    event.preventDefault();
+    const q = this.query().trim();
+    void this.router.navigate(['/paiement/reservations'], { queryParams: q ? { q } : {} });
+  }
 
   protected readonly roleLabel = computed(() => {
-    const r = this.user()?.role;
-    if (r === 'AGENT_PAIEMENT') return 'Gérant de paiement';
-    return r ? ROLE_LABELS[r] : '';
+    const role = this.user()?.role;
+    return role ? ROLE_LABELS[role] : '';
   });
 
-  protected readonly initials = computed(() => {
-    const p = this.user()?.prenom ?? '';
-    const n = this.user()?.nom    ?? '';
-    return ((p.charAt(0)) + (n.charAt(0))).toUpperCase() || '?';
-  });
+  protected readonly initial = computed(() =>
+    ((this.user()?.prenom ?? this.user()?.nom ?? '?').trim().charAt(0)).toUpperCase(),
+  );
 }

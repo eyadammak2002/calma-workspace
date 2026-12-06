@@ -40,6 +40,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SallePhotosIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationRepository notificationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String PASSWORD = "motdepasse123";
     private static final Path PHOTO_DIRECTORY = createPhotoDirectory();
@@ -70,9 +75,11 @@ class SallePhotosIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        notificationRepository.deleteAll();
         reservationRepository.deleteAll();
         roomPhotoRepository.deleteAll();
         salleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
         try (var files = Files.list(PHOTO_DIRECTORY)) {
             files.forEach(path -> {

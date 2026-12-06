@@ -157,7 +157,10 @@ public class ReservationServiceImpl implements ReservationService {
                 tarification.montantAvantReduction(),
                 tarification.montantReduction(),
                 tarification.heuresInclusesAppliquees(),
-                tarification.abonnementId()
+                tarification.abonnementId(),
+                nomFormule(tarification.abonnementId()),
+                tauxFormule(tarification.abonnementId()),
+                tarification.motifRefus()
         );
     }
 
@@ -223,7 +226,7 @@ public class ReservationServiceImpl implements ReservationService {
             return calculerMontantAvecAvantage(calcul, avantage);
         } catch (BusinessValidationException e) {
             return new TarificationReservation(null, null, BigDecimal.ZERO,
-                    avantage.includedHours(), avantage.subscriptionId());
+                    avantage.includedHours(), avantage.subscriptionId(), avantage.motifRefus());
         }
     }
 
@@ -247,14 +250,15 @@ public class ReservationServiceImpl implements ReservationService {
                 .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
         BigDecimal reduction = creditInclus.add(remisePourcentage).min(avant);
         return new TarificationReservation(avant.subtract(reduction), avant, reduction, heuresIncluses,
-                avantage.eligible() ? avantage.subscriptionId() : null);
+                avantage.eligible() ? avantage.subscriptionId() : null, avantage.motifRefus());
     }
 
     private record TarificationReservation(BigDecimal montantFinal,
                                            BigDecimal montantAvantReduction,
                                            BigDecimal montantReduction,
                                            BigDecimal heuresInclusesAppliquees,
-                                           Long abonnementId) {
+                                           Long abonnementId,
+                                           String motifRefus) {
     }
 
     @Override
@@ -336,7 +340,20 @@ public class ReservationServiceImpl implements ReservationService {
                 calcul.montantHoraire(), tarification.montantFinal(),
                 calcul.mode(), calcul.devise(), tarification.montantAvantReduction(),
                 tarification.montantReduction(), tarification.heuresInclusesAppliquees(),
-                tarification.abonnementId());
+                tarification.abonnementId(),
+                nomFormule(tarification.abonnementId()),
+                tauxFormule(tarification.abonnementId()),
+                tarification.motifRefus());
+    }
+
+    private String nomFormule(Long abonnementId) {
+        var sub = abonnementId == null ? null : subscriptionService.reference(abonnementId);
+        return sub == null ? null : sub.getPlanName();
+    }
+
+    private BigDecimal tauxFormule(Long abonnementId) {
+        var sub = abonnementId == null ? null : subscriptionService.reference(abonnementId);
+        return sub == null ? null : sub.getDiscountPercentage();
     }
 
     @Override

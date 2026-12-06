@@ -32,6 +32,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Import(AuthenticationIntegrationTest.RoleProtectedController.class)
 class AuthenticationIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     /** Simule ce que fera US03 : une route réservée au rôle GERANT via @PreAuthorize. */
     @RestController
@@ -55,6 +58,7 @@ class AuthenticationIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
                         {"nom":"Ben Salah","prenom":"Amine","email":"%s","motDePasse":"%s","profil":"DEVELOPPEUR"}

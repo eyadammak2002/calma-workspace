@@ -234,6 +234,30 @@ public class SubscriptionService {
                 .map(this::paymentResponse).toList();
     }
 
+    /** Paiements déjà traités (confirmés ou en échec), les plus récents d'abord. */
+    @Transactional(readOnly = true)
+    public List<SubscriptionPaymentResponse> historiquePaiements() {
+        return paymentRepository.findByStatusInWithDetails(
+                        List.of(StatutPaiementAbonnement.PAYE, StatutPaiementAbonnement.ECHEC)).stream()
+                .map(this::paymentResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public calmaworkBE.dto.AgentAbonnementStatsResponse statistiquesAgent() {
+        LocalDate today = LocalDate.now(clock);
+        LocalDateTime start = today.withDayOfMonth(1).atStartOfDay();
+        LocalDateTime end = today.plusDays(1).atStartOfDay();
+        long actifs = subscriptionRepository.findAllForManager().stream()
+                .filter(s -> s.getStatus() == StatutAbonnement.ACTIF
+                        || s.getStatus() == StatutAbonnement.EN_ATTENTE_RENOUVELLEMENT)
+                .count();
+        return new calmaworkBE.dto.AgentAbonnementStatsResponse(
+                paymentRepository.countByStatus(StatutPaiementAbonnement.EN_ATTENTE),
+                paymentRepository.countPaidBetween(start, end),
+                actifs,
+                paymentRepository.revenueBetween(start, end, null));
+    }
+
     @Transactional
     public SubscriptionPaymentResponse confirmerPaiement(String emailAgent, Long paymentId, ModePaiement method) {
         SubscriptionPayment payment = paymentRepository.findByIdForUpdate(paymentId)
@@ -364,18 +388,27 @@ public class SubscriptionService {
 
     private ReservationAvantage calculerAvantage(UserSubscription subscription, Long userId, TypeSalle typeSalle,
                                                   LocalDateTime debut, LocalDateTime fin, Long reservationIgnoree) {
-        if (subscription == null || !periodeValide(subscription, debut, fin)) {
-            return ReservationAvantage.sansAbonnement();
+        if (subscription == null) return ReservationAvantage.sansAbonnement();
+        if (!periodeValide(subscription, debut, fin)) {
+            LocalDateTime finPeriode = subscription.getCurrentPeriodEnd();
+            return ReservationAvantage.refuse("Ce créneau est en dehors de la période de validité de votre abonnement"
+                    + (finPeriode == null ? "." : " (jusqu'au "
+                    + finPeriode.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")."));
         }
         Set<TypeSalle> types = allowedTypes(subscription.getAllowedRoomTypes());
-        if (!types.contains(typeSalle)) return ReservationAvantage.sansAbonnement();
+        if (!types.contains(typeSalle)) {
+            return ReservationAvantage.refuse("Le type de salle « " + typeSalle.getLibelle() + " » n'est pas couvert par votre formule « "
+                    + subscription.getPlanName() + " » (salles couvertes : "
+                    + types.stream().map(TypeSalle::getLibelle).collect(java.util.stream.Collectors.joining(", ")) + ").");
+        }
         if (subscription.getMaxReservations() != null) {
             long reservations = subscriptionRepository.countReservations(
                     subscription.getId(), subscription.getCurrentPeriodStart(), subscription.getCurrentPeriodEnd(),
                     reservationIgnoree);
             if (reservations >= subscription.getMaxReservations()) {
-                throw new BusinessValidationException("subscription",
-                        "Votre formule a atteint le nombre maximal de réservations pour cette période.");
+                return ReservationAvantage.refuse("Votre formule « " + subscription.getPlanName()
+                        + " » a atteint son nombre maximal de réservations (" + subscription.getMaxReservations()
+                        + ") pour cette période.");
             }
         }
         long dureeMinutes = java.time.Duration.between(debut, fin).toMinutes();
@@ -491,9 +524,19 @@ public class SubscriptionService {
     }
 
     public record ReservationAvantage(Long subscriptionId, BigDecimal includedHours,
-                                      BigDecimal discountPercentage, boolean eligible) {
+                                      BigDecimal discountPercentage, boolean eligible, String motifRefus) {
+        public ReservationAvantage(Long subscriptionId, BigDecimal includedHours,
+                                   BigDecimal discountPercentage, boolean eligible) {
+            this(subscriptionId, includedHours, discountPercentage, eligible, null);
+        }
+
         static ReservationAvantage sansAbonnement() {
-            return new ReservationAvantage(null, BigDecimal.ZERO, BigDecimal.ZERO, false);
+            return new ReservationAvantage(null, BigDecimal.ZERO, BigDecimal.ZERO, false, null);
+        }
+
+        /** Abonnement présent mais non applicable : le motif est montré à l'inscrit. */
+        static ReservationAvantage refuse(String motif) {
+            return new ReservationAvantage(null, BigDecimal.ZERO, BigDecimal.ZERO, false, motif);
         }
     }
 }

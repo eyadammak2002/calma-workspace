@@ -5,7 +5,17 @@
       <app-logo />
     </a>
 
-    @if (isAuthenticated() && showNavigation) {
+    @if (isAuthenticated() && links.length) {
+      <nav class="topbar__nav topbar__nav--space" aria-label="Navigation de l’espace personnel">
+        @for (item of links; track item.route) {
+          <a [routerLink]="item.route" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+             [routerLinkActiveOptions]="{ exact: item.route === '/accueil' }" class="navlink">
+            <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+    } @else if (isAuthenticated() && showNavigation) {
       <nav class="topbar__nav" aria-label="Navigation principale">
         @for (item of items(); track item.route) {
           <a [routerLink]="item.route" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="navlink">

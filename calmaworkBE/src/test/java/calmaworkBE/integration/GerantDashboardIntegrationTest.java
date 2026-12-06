@@ -38,6 +38,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class GerantDashboardIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationRepository notificationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String URL = "/api/gerant/dashboard";
     private static final String PASSWORD = "motdepasse123";
@@ -55,9 +60,11 @@ class GerantDashboardIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        notificationRepository.deleteAll();
         reservationRepository.deleteAll();
         salleRepository.deleteAll();
         regleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
         createUser("gerant@calma.tn", Role.GERANT, null, true);
         createUser("inscrit@calma.tn", Role.INSCRIT, Profil.ETUDIANT, true);

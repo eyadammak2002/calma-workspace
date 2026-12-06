@@ -1,16 +1,16 @@
 // ── Variables ──────────────────────────────────────────────────────────────
-$blue:   #1455B8;
-$navy:   #123B68;
-$green:  #20B77A;
-$orange: #FF9D32;
-$purple: #8956E8;
-$red:    #E94242;
-$bg:     #F3F7FF;
+$blue:   var(--c-brand-navy);
+$navy:   var(--c-brand-navy);
+$green:  var(--c-success);
+$orange: #e65100;
+$purple: #7c3aed;
+$red:    var(--c-danger, #e94242);
+$bg:     var(--c-surface-2, #f6f8fb);
 $card:   #fff;
-$border: #e2e8f4;
-$text:   #1e293b;
-$muted:  #64748b;
-$radius: 14px;
+$border: var(--c-border);
+$text:   var(--c-text);
+$muted:  var(--c-text-muted);
+$radius: 20px;
 
 // ── Dash shell ────────────────────────────────────────────────────────────
 .dash {
@@ -70,30 +70,29 @@ $radius: 14px;
   font-size: 0.8rem;
 }
 
-// ── Header ────────────────────────────────────────────────────────────────
-.dash__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+// ── Bannière (gabarit de l'accueil gérant) ───────────────────────────────
+.dash__banner {
+  position: relative; display: grid; overflow: hidden; border-radius: 24px;
+  background: linear-gradient(110deg, #f6e8da 0%, #f9f1e8 45%, #fbf6f0 100%);
+  @media (min-width: 900px) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); min-height: 220px; }
 }
-
 .dash__title {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: $navy;
-  margin: 0 0 0.2rem;
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  h1 { margin: 0; font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.6rem); font-weight: var(--fw-bold); color: var(--c-brand-navy); }
 }
-
-.dash__sub {
-  font-size: 0.875rem;
-  color: $muted;
-  margin: 0;
+.dash__eyebrow { margin: 0; color: #b85c00; font-size: var(--fs-sm); font-weight: var(--fw-bold); letter-spacing: .06em; text-transform: uppercase; }
+.dash__lead { margin: 0; color: var(--c-text-muted); }
+.dash__media {
+  position: relative; min-height: 160px; clip-path: ellipse(100% 140% at 100% 50%); background: var(--c-surface-3);
+  img { object-fit: cover; object-position: 50% 55%; }
+  &::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-left: 3px solid var(--c-brand-orange); border-radius: 50% 0 0 50% / 100% 0 0 100%; }
+  @media (max-width: 899px) { clip-path: none; min-height: 140px; }
 }
 
 .dash__head-right {
   display: flex;
+  margin-top: .5rem;
   align-items: center;
   gap: 0.5rem;
 }

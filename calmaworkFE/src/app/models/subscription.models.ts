@@ -77,6 +77,13 @@ export interface UserSubscription {
   payments: SubscriptionPayment[];
 }
 
+export interface AgentAbonnementStats {
+  paiementsEnAttente: number;
+  paiementsConfirmesMois: number;
+  abonnementsActifs: number;
+  montantEncaisseMois: number;
+}
+
 export interface SubscriptionManagerStats {
   totalSubscribers: number;
   activeSubscriptions: number;

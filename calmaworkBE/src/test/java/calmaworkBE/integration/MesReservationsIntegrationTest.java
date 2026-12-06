@@ -43,6 +43,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class MesReservationsIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationRepository notificationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String ME = "/api/reservations/me";
     private static final String PASSWORD = "motdepasse123";
@@ -79,8 +84,10 @@ class MesReservationsIntegrationTest {
     /** Les autres classes de test suppriment les utilisateurs sans passer par les réservations : on nettoie après soi. */
     @AfterEach
     void nettoyer() {
+        notificationRepository.deleteAll();
         reservationRepository.deleteAll();
         salleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

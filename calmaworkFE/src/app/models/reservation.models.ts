@@ -159,6 +159,11 @@ export interface ReservationPreview {
   montantReduction?: number;
   heuresInclusesAppliquees?: number;
   abonnementId?: number | null;
+  /** Formule d'abonnement appliquée et son taux de remise (%). */
+  abonnementNom?: string | null;
+  tauxReduction?: number | null;
+  /** Abonnement non appliqué : raison à afficher (type de salle, période, quota…). */
+  abonnementMotifRefus?: string | null;
   modeRetenu: 'HORAIRE' | 'JOURNALIER';
   devise: string;
 }

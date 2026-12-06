@@ -44,6 +44,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class US18PlanningIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationRepository notificationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String PLANNING_JOUR = "/api/planning/jour";
     private static final String PASSWORD = "motdepasse18";
@@ -130,10 +135,12 @@ class US18PlanningIntegrationTest {
 
     @AfterEach
     void nettoyer() {
+        notificationRepository.deleteAll();
         reservationRepository.deleteAll();
         tarifRepository.deleteAll();
         regleRepository.deleteAll();
         salleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

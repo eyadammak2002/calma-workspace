@@ -43,6 +43,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class US15PreviewIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationRepository notificationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String PREVIEW = "/api/reservations/preview";
     private static final String PASSWORD = "motdepasse123";
@@ -81,10 +86,12 @@ class US15PreviewIntegrationTest {
 
     @AfterEach
     void nettoyer() {
+        notificationRepository.deleteAll();
         reservationRepository.deleteAll();
         tarifRepository.deleteAll();
         regleRepository.deleteAll();
         salleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

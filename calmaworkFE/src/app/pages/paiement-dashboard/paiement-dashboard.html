@@ -21,29 +21,26 @@
   }
 
   <!-- ═══ Header ════════════════════════════════════════════════════ -->
-  <header class="dash__head">
-    <div class="dash__head-left">
-      <h1 class="dash__title">Tableau de bord</h1>
-      <p class="dash__sub">Bienvenue, {{ prenom() }} — voici l'état de vos paiements</p>
-    </div>
-
-    <div class="dash__head-right">
-      <!-- Période -->
-      <div class="dash__period" role="group" aria-label="Période d'affichage">
-        @for (p of [7, 30, 90]; track p) {
-          <button type="button"
-                  class="dash__period-btn"
-                  [class.is-active]="periode() === p"
-                  (click)="setPeriode($any(p))">
-            {{ p }}j
-          </button>
-        }
+  <header class="dash__banner">
+    <div class="dash__title">
+      <p class="dash__eyebrow">Paiements</p>
+      <h1>Bonjour, {{ prenom() }}&nbsp;👋</h1>
+      <p class="dash__lead">Voici l'état de vos encaissements et des paiements en attente.</p>
+      <div class="dash__head-right">
+        <div class="dash__period" role="group" aria-label="Période d'affichage">
+          @for (p of [7, 30, 90]; track p) {
+            <button type="button" class="dash__period-btn" [class.is-active]="periode() === p"
+                    (click)="setPeriode($any(p))">{{ p }}j</button>
+          }
+        </div>
+        <button type="button" class="dash__refresh" (click)="load()" aria-label="Actualiser">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+        </button>
       </div>
-
-      <!-- Refresh -->
-      <button type="button" class="dash__refresh" (click)="load()" aria-label="Actualiser">
-        <mat-icon aria-hidden="true">refresh</mat-icon>
-      </button>
+    </div>
+    <div class="dash__media">
+      <img ngSrc="images/1.JPG" alt="Espace de coworking Calma : salon vitré, fauteuils et mur végétal" fill priority
+           sizes="(min-width: 1024px) 45vw, 100vw" />
     </div>
   </header>
 

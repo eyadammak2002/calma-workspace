@@ -46,6 +46,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class CreneauxIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationRepository notificationRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String PASSWORD = "motdepasse123";
 
@@ -90,9 +95,11 @@ class CreneauxIntegrationTest {
 
     @AfterEach
     void nettoyer() {
+        notificationRepository.deleteAll();
         reservationRepository.deleteAll();
         salleRepository.deleteAll();
         regleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

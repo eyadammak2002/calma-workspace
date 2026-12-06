@@ -33,6 +33,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class GerantAccessIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String AGENTS = "/api/gerant/agents";
     private static final String PASSWORD = "motdepasse123";
@@ -53,6 +56,7 @@ class GerantAccessIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
         createUser("gerant@calma.tn", Role.GERANT, null);
         createUser("suivi@calma.tn", Role.AGENT_SUIVI, null);

@@ -25,6 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class RegistrationIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String URL = "/api/auth/register";
 
@@ -37,6 +40,7 @@ class RegistrationIntegrationTest {
 
     @BeforeEach
     void clean() {
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
     }
 

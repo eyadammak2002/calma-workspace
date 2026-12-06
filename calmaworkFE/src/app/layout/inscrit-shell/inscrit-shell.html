@@ -1,28 +1,6 @@
 <div class="brand-ui workspace-shell" [attr.data-profile]="profile()">
   <div class="workspace-top">
-  <app-navbar [showNavigation]="false" />
-  <header class="workspace-nav">
-    <div class="workspace-nav__inner">
-      <div class="workspace-nav__identity">
-        <span class="workspace-nav__overline">Votre espace</span>
-        <strong>{{ profileLabel() }}</strong>
-      </div>
-      <nav class="workspace-nav__links" aria-label="Navigation de l’espace personnel">
-        @for (item of navItems(); track item.route) {
-          <a
-            [routerLink]="item.route"
-            routerLinkActive="workspace-navlink--active"
-            [routerLinkActiveOptions]="{ exact: item.route === '/accueil' }"
-            class="workspace-navlink"
-            ariaCurrentWhenActive="page"
-          >
-            <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
-            <span>{{ item.label }}</span>
-          </a>
-        }
-      </nav>
-    </div>
-  </header>
+    <app-navbar [showNavigation]="false" [links]="navItems()" />
   </div>
   <main id="main-content" class="workspace-shell__main" tabindex="-1">
     <ng-content />

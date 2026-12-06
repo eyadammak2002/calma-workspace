@@ -6,7 +6,7 @@
   </button>
 
   <!-- Logo -->
-  <a class="top__brand" routerLink="/paiement/dashboard" aria-label="Calma WorkSpace">
+  <a class="top__brand top__brand--mobile" routerLink="/paiement/dashboard" aria-label="Calma WorkSpace">
     <span class="top__brand-icon" aria-hidden="true">🌿</span>
     <span class="top__brand-text">
       <strong>Calma</strong>
@@ -14,17 +14,14 @@
     </span>
   </a>
 
-  <!-- Navigation centrale -->
-  <nav class="top__nav" role="navigation" aria-label="Navigation principale">
-    @for (item of navItems; track item.route) {
-      <a class="top__nav-link"
-         [routerLink]="item.route"
-         routerLinkActive="is-active"
-         [routerLinkActiveOptions]="{ exact: false }">
-        {{ item.label }}
-      </a>
-    }
-  </nav>
+  <!-- Recherche globale : ouvre le planning filtré sur la salle ou le réservataire -->
+  <form class="top__search" role="search" (submit)="search($event)">
+    <label class="visually-hidden" for="paiement-search">Rechercher un étudiant, une réservation</label>
+    <mat-icon class="top__search-icon" aria-hidden="true">search</mat-icon>
+    <input id="paiement-search" class="top__search-input" type="search" autocomplete="off"
+           placeholder="Rechercher un étudiant, une salle, une réservation…" [value]="query()"
+           (input)="query.set($any($event.target).value)" />
+  </form>
 
   <!-- Actions droite -->
   <div class="top__actions">
@@ -33,32 +30,34 @@
     <button type="button" class="top__notif" aria-label="Notifications">
       <mat-icon aria-hidden="true">notifications</mat-icon>
       @if (notifCount() > 0) {
-        <span class="top__notif-badge">{{ notifCount() }}</span>
+        <span class="top__notif-badge" aria-label="{{ notifCount() }} notifications">
+          {{ notifCount() }}
+        </span>
       }
     </button>
 
     <!-- Profil -->
-    <button type="button" class="top__profile" [matMenuTriggerFor]="profileMenu">
-      <span class="top__avatar" aria-hidden="true">{{ initials() }}</span>
-      <span class="top__profile-text">
+    <button type="button" class="profile" [matMenuTriggerFor]="profileMenu" aria-label="Menu du profil">
+      <span class="profile__avatar" aria-hidden="true">{{ initial() }}</span>
+      <span class="profile__text">
         <strong>{{ user()?.prenom }} {{ user()?.nom }}</strong>
         <small>{{ roleLabel() }}</small>
       </span>
-      <mat-icon class="top__caret" aria-hidden="true">expand_more</mat-icon>
+      <mat-icon aria-hidden="true" class="profile__caret">expand_more</mat-icon>
     </button>
 
     <mat-menu #profileMenu="matMenu" xPosition="before">
       <a mat-menu-item routerLink="/paiement/dashboard">
-        <mat-icon>bar_chart</mat-icon><span>Tableau de bord</span>
+        <mat-icon>space_dashboard</mat-icon><span>Tableau de bord</span>
       </a>
       <a mat-menu-item routerLink="/paiement/profil">
         <mat-icon>account_circle</mat-icon><span>Mon profil</span>
       </a>
       <a mat-menu-item routerLink="/">
-        <mat-icon>public</mat-icon><span>Site public</span>
+        <mat-icon>public</mat-icon><span>Voir le site public</span>
       </a>
       <button mat-menu-item type="button" (click)="logout.emit()">
-        <mat-icon>logout</mat-icon><span>Déconnexion</span>
+        <mat-icon>logout</mat-icon><span>Se déconnecter</span>
       </button>
     </mat-menu>
 

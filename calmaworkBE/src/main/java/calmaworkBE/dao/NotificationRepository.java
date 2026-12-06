@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,6 +30,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("select n from Notification n where n.status = calmaworkBE.entities.enums.NotificationStatus.PENDING "
             + "and n.scheduledAt <= :now order by n.scheduledAt, n.id")
     List<Notification> findDueForDelivery(@Param("now") LocalDateTime now, Pageable pageable);
+
+    /** Passe toutes les notifications in-app non lues de l'utilisateur à « lue ». */
+    @Modifying(clearAutomatically = true)
+    @Query("update Notification n set n.read = true where n.user.id = :userId "
+            + "and n.channel = calmaworkBE.entities.enums.NotificationChannel.IN_APP and n.read = false")
+    int marquerToutesLues(@Param("userId") Long userId);
 
     @Query("select n from Notification n where n.status = :status order by n.createdAt desc")
     List<Notification> findRecentByStatus(@Param("status") NotificationStatus status, Pageable pageable);

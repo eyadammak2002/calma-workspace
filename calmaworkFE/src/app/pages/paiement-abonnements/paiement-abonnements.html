@@ -1,47 +1,189 @@
 <section class="payments-page">
-  <header class="page-head">
-    <div><span class="eyebrow">ESPACE AGENT DE PAIEMENT</span><h1>Paiements des abonnements</h1>
-      <p>Vérifiez le règlement reçu en personne. Les avantages ne sont activés qu’après votre confirmation.</p></div>
-    <button class="refresh" type="button" (click)="load()" [disabled]="loading()"><mat-icon>refresh</mat-icon> Actualiser</button>
+  <!-- ── Bannière ── -->
+  <header class="banner">
+    <div class="banner__text">
+      <span class="badge-space"><mat-icon aria-hidden="true">payments</mat-icon> Espace Agent de paiement</span>
+      <h1>Gestion des abonnements</h1>
+      <p>Consultez les demandes de paiement et confirmez les règlements effectués auprès de votre agence.</p>
+      <button class="refresh" type="button" (click)="load()" [disabled]="loading()">
+        <mat-icon aria-hidden="true">refresh</mat-icon> Actualiser
+      </button>
+    </div>
+    <div class="banner__media">
+      <img ngSrc="images/IMG_2318.JPG" alt="Espace de coworking Calma" fill priority sizes="(min-width: 1024px) 45vw, 100vw" />
+    </div>
   </header>
 
   @if (error()) { <div class="notice notice--error" role="alert">{{ error() }}</div> }
   @if (success()) { <div class="notice notice--success" role="status">{{ success() }}</div> }
 
+  <!-- ── Chiffres clés (données réelles) ── -->
+  <section class="kpis" aria-label="Chiffres clés">
+    <article class="kpi kpi--orange">
+      <span class="kpi__icon"><mat-icon aria-hidden="true">schedule</mat-icon></span>
+      <div><strong>{{ stats()?.paiementsEnAttente ?? payments().length }}</strong><span>Paiements en attente</span><small>À traiter aujourd’hui</small></div>
+    </article>
+    <article class="kpi kpi--blue">
+      <span class="kpi__icon"><mat-icon aria-hidden="true">check_circle</mat-icon></span>
+      <div><strong>{{ stats()?.paiementsConfirmesMois ?? 0 }}</strong><span>Paiements confirmés</span><small>Ce mois-ci</small></div>
+    </article>
+    <article class="kpi kpi--blue">
+      <span class="kpi__icon"><mat-icon aria-hidden="true">groups</mat-icon></span>
+      <div><strong>{{ stats()?.abonnementsActifs ?? 0 }}</strong><span>Abonnements activés</span><small>Actifs actuellement</small></div>
+    </article>
+    <article class="kpi kpi--orange">
+      <span class="kpi__icon"><mat-icon aria-hidden="true">account_balance_wallet</mat-icon></span>
+      <div><strong>{{ stats()?.montantEncaisseMois ?? 0 | number:'1.0-2' }} TND</strong><span>Montant total encaissé</span><small>Ce mois-ci</small></div>
+    </article>
+  </section>
+
+  <!-- ── Paiements en attente ── -->
   <section class="panel">
-    <div class="panel-head"><div><span class="eyebrow">À TRAITER</span><h2>{{ payments().length }} paiement(s) en attente</h2></div>
-      <label class="method">Mode reçu
-        <select name="method" [(ngModel)]="method">
-          <option value="ESPECES">Espèces</option>
-          <option value="CARTE">Carte</option>
+    <div class="panel-head">
+      <h2><mat-icon aria-hidden="true">pending_actions</mat-icon> Paiements en attente <span class="count">{{ pending().length }}</span></h2>
+      <div class="filters">
+        <label class="search"><mat-icon aria-hidden="true">search</mat-icon>
+          <input type="search" placeholder="Rechercher un étudiant…" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Rechercher un étudiant" />
+        </label>
+        <select [ngModel]="planFilter()" (ngModelChange)="planFilter.set($event)" aria-label="Filtrer par formule">
+          <option value="">Toutes les formules</option>
+          @for (p of plans(); track p) { <option [value]="p">{{ p }}</option> }
         </select>
-      </label>
+        <select disabled aria-label="Statut"><option>En attente</option></select>
+      </div>
     </div>
+
     @if (loading()) {
       <div class="loading">Chargement des demandes de paiement…</div>
-    } @else {
-      <div class="payment-list">
-        @for (payment of payments(); track payment.id) {
-          <article class="payment-card">
-            <div class="customer">
-              <span class="avatar">{{ payment.inscritNom.charAt(0) }}</span>
-              <div><strong>{{ payment.inscritNom }}</strong><small>{{ payment.inscritEmail }}</small></div>
-            </div>
-            <div class="plan"><strong>{{ payment.planName }}</strong><small>Demande reçue le {{ payment.createdAt | date:'dd/MM/yyyy à HH:mm' }}</small></div>
-            <div class="amount"><strong>{{ payment.amount | number:'1.2-3' }} {{ payment.currency }}</strong><small>Réf. {{ payment.reference }}</small></div>
-            <div class="actions">
-              <button type="button" class="button" (click)="confirm(payment)" [disabled]="busyId() !== null">
-                <mat-icon>verified</mat-icon>{{ busyId() === payment.id ? 'Traitement…' : 'Confirmer reçu' }}
-              </button>
-              <button type="button" class="button button--danger" (click)="fail(payment)" [disabled]="busyId() !== null">
-                <mat-icon>block</mat-icon>Échec
-              </button>
-            </div>
-          </article>
-        } @empty {
-          <div class="empty"><mat-icon>task_alt</mat-icon><strong>Aucun paiement en attente</strong><span>Les nouvelles demandes apparaîtront ici.</span></div>
-        }
+    } @else if (pending().length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Étudiant</th><th>Formule</th><th>Montant</th><th>Date de demande</th><th>Mode de paiement</th><th>Statut</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            @for (p of pending(); track p.id) {
+              <tr>
+                <td><div class="who"><span class="avatar">{{ initiales(p.inscritNom) }}</span><div><strong>{{ p.inscritNom }}</strong><small>{{ p.inscritEmail }}</small></div></div></td>
+                <td>{{ p.planName }}</td>
+                <td><strong>{{ p.amount | number:'1.0-3' }} {{ p.currency }}</strong></td>
+                <td>{{ p.createdAt | date:'dd/MM/yyyy · HH:mm' }}</td>
+                <td class="muted">{{ modeLabel(p.method) }}</td>
+                <td><span class="status status--wait"><i></i>En attente</span></td>
+                <td class="right">
+                  <button type="button" class="btn btn--cta" (click)="askConfirm(p)" [disabled]="busyId() !== null">Confirmer le paiement</button>
+                  <button type="button" class="btn-icon" (click)="detail.set(p)" aria-label="Voir les détails" title="Voir les détails"><mat-icon>visibility</mat-icon></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
+      <p class="foot">{{ pending().length }} paiement(s) à traiter</p>
+    } @else {
+      <div class="empty"><mat-icon>task_alt</mat-icon><strong>Aucun paiement en attente</strong><span>Les nouvelles demandes d’abonnement apparaîtront ici.</span></div>
+    }
+  </section>
+
+  <!-- ── Historique ── -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2><mat-icon aria-hidden="true">history</mat-icon> Historique des paiements <span class="count count--blue">{{ historyFiltered().length }}</span></h2>
+      <div class="filters">
+        <label class="search"><mat-icon aria-hidden="true">search</mat-icon>
+          <input type="search" placeholder="Rechercher…" [ngModel]="hSearch()" (ngModelChange)="hSearch.set($event); resetPage()" aria-label="Rechercher dans l’historique" />
+        </label>
+        <select [ngModel]="hPlan()" (ngModelChange)="hPlan.set($event); resetPage()" aria-label="Formule">
+          <option value="">Toutes les formules</option>
+          @for (p of plans(); track p) { <option [value]="p">{{ p }}</option> }
+        </select>
+        <select [ngModel]="hStatus()" (ngModelChange)="hStatus.set($event); resetPage()" aria-label="Statut">
+          <option value="">Tous les statuts</option><option value="PAYE">Confirmés</option><option value="ECHEC">Refusés</option>
+        </select>
+        <input type="date" [ngModel]="hFrom()" (ngModelChange)="hFrom.set($event); resetPage()" aria-label="Du" />
+        <input type="date" [ngModel]="hTo()" (ngModelChange)="hTo.set($event); resetPage()" aria-label="Au" />
+      </div>
+    </div>
+    @if (historyPage().length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Étudiant</th><th>Formule</th><th>Montant</th><th>Date</th><th>Mode</th><th>Référence</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (p of historyPage(); track p.id) {
+              <tr>
+                <td><div class="who"><span class="avatar">{{ initiales(p.inscritNom) }}</span><div><strong>{{ p.inscritNom }}</strong><small>{{ p.inscritEmail }}</small></div></div></td>
+                <td>{{ p.planName }}</td>
+                <td><strong>{{ p.amount | number:'1.0-3' }} {{ p.currency }}</strong></td>
+                <td>{{ (p.paymentDate ?? p.createdAt) | date:'dd/MM/yyyy · HH:mm' }}</td>
+                <td class="muted">{{ modeLabel(p.method) }}</td>
+                <td class="muted">{{ p.reference }}</td>
+                <td>
+                  @if (p.status === 'PAYE') { <span class="status status--ok"><i></i>Confirmé</span> }
+                  @else { <span class="status status--ko"><i></i>Refusé</span> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span>Page {{ page() }} / {{ pageCount() }}</span>
+        <button type="button" class="btn-icon" (click)="setPage(page() - 1)" [disabled]="page() === 1" aria-label="Page précédente"><mat-icon>chevron_left</mat-icon></button>
+        <button type="button" class="btn-icon" (click)="setPage(page() + 1)" [disabled]="page() === pageCount()" aria-label="Page suivante"><mat-icon>chevron_right</mat-icon></button>
+      </div>
+    } @else {
+      <div class="empty"><mat-icon>receipt_long</mat-icon><strong>Aucun paiement dans l’historique</strong><span>Les paiements confirmés ou refusés apparaîtront ici.</span></div>
     }
   </section>
 </section>
+
+<!-- ── Panneau de détails ── -->
+@if (detail(); as d) {
+  <div class="overlay" (click)="detail.set(null)"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Détails du paiement">
+    <header><h3>Détails du paiement</h3>
+      <button type="button" class="btn-icon" (click)="detail.set(null)" aria-label="Fermer"><mat-icon>close</mat-icon></button></header>
+    <div class="who who--big"><span class="avatar">{{ initiales(d.inscritNom) }}</span><div><strong>{{ d.inscritNom }}</strong><small>{{ d.inscritEmail }}</small></div></div>
+    <dl>
+      <div><dt>Formule</dt><dd>{{ d.planName }}</dd></div>
+      <div><dt>Montant à régler</dt><dd>{{ d.amount | number:'1.0-3' }} {{ d.currency }}</dd></div>
+      <div><dt>Date de la demande</dt><dd>{{ d.createdAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
+      <div><dt>Mode de paiement</dt><dd>{{ modeLabel(d.method) }}</dd></div>
+      <div><dt>Référence</dt><dd>{{ d.reference }}</dd></div>
+      <div><dt>Statut</dt><dd><span class="status status--wait"><i></i>En attente</span></dd></div>
+    </dl>
+    <footer>
+      <button type="button" class="btn btn--cta" (click)="askConfirm(d)" [disabled]="busyId() !== null">Confirmer le paiement</button>
+      <button type="button" class="btn btn--danger" (click)="failing.set(d)" [disabled]="busyId() !== null">Marquer en échec</button>
+    </footer>
+  </aside>
+}
+
+<!-- ── Confirmation avant validation ── -->
+@if (confirming(); as c) {
+  <div class="overlay" (click)="confirming.set(null)"></div>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-label="Confirmer le paiement">
+    <h3>Confirmer le paiement ?</h3>
+    <p>Vous confirmez avoir reçu <strong>{{ c.amount | number:'1.0-3' }} {{ c.currency }}</strong> de <strong>{{ c.inscritNom }}</strong>
+      pour « {{ c.planName }} ». L’abonnement sera activé immédiatement.</p>
+    <label class="method">Mode de paiement reçu
+      <select name="method" [(ngModel)]="method"><option value="ESPECES">Espèces</option><option value="CARTE">Carte bancaire</option></select>
+    </label>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--quiet" (click)="confirming.set(null)">Annuler</button>
+      <button type="button" class="btn btn--cta" (click)="confirm()" [disabled]="busyId() !== null">
+        {{ busyId() === c.id ? 'Traitement…' : 'Confirmer' }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (failing(); as f) {
+  <div class="overlay" (click)="failing.set(null)"></div>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-label="Marquer le paiement en échec">
+    <h3>Marquer le paiement en échec ?</h3>
+    <p>La demande de <strong>{{ f.inscritNom }}</strong> pour « {{ f.planName }} » sera refusée : aucun avantage ne sera activé.</p>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--quiet" (click)="failing.set(null)">Retour</button>
+      <button type="button" class="btn btn--danger" (click)="fail()" [disabled]="busyId() !== null">Marquer en échec</button>
+    </div>
+  </div>
+}

@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { ActivatedRoute } from '@angular/router';
 
 import { ReservationAEncaisser } from '../../models/paiement.models';
 import { NotificationService } from '../../services/notification.service';
@@ -26,7 +27,7 @@ export class PaiementReservations {
   protected readonly loading   = signal(true);
   protected readonly error     = signal<string | null>(null);
   protected readonly all       = signal<ReservationAEncaisser[]>([]);
-  protected readonly recherche = signal('');
+  protected readonly recherche = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
   protected readonly filterRetard = signal(false);
 
   protected readonly filtered = computed(() => {

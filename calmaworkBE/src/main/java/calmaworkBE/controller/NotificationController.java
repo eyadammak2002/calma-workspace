@@ -29,6 +29,12 @@ public class NotificationController {
         return notificationService.unreadCount(user.email());
     }
 
+    @PatchMapping("/read-all")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void marquerToutesLues(@AuthenticationPrincipal AuthenticatedUser user) {
+        notificationService.marquerToutesLues(user.email());
+    }
+
     @PatchMapping("/{id}/read")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void marquerLue(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {

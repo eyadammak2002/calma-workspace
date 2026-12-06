@@ -30,6 +30,10 @@ public record ReservationPreviewResponse(
         BigDecimal montantAvantReduction,
         BigDecimal montantReduction,
         BigDecimal heuresInclusesAppliquees,
-        Long abonnementId
+        Long abonnementId,
+        String abonnementNom,
+        BigDecimal tauxReduction,
+        /** Abonnement non appliqué : raison à afficher à l'inscrit (null si appliqué ou sans abonnement). */
+        String abonnementMotifRefus
 ) {
 }

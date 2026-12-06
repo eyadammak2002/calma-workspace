@@ -58,6 +58,13 @@
             <span class="badge" [class]="'badge badge--' + r.statutPaiement" data-testid="paiement">
               <mat-icon aria-hidden="true">{{ paiementLabels[r.statutPaiement].icon }}</mat-icon>{{ paiementLabels[r.statutPaiement].label }}
             </span>
+            @if (r.abonnementId) {
+              <span class="badge badge--abonne" data-testid="abonnement-utilise"
+                    title="Cette réservation utilise votre abonnement">
+                <mat-icon aria-hidden="true">card_membership</mat-icon>Abonnement
+                @if ((r.montantReduction ?? 0) > 0) { · −{{ r.montantReduction | number: '1.0-2' }} TND }
+              </span>
+            }
           </div>
 
           @if (onglet() === 'aVenir' && r.statut === 'EN_ATTENTE_AUTORISATION') {

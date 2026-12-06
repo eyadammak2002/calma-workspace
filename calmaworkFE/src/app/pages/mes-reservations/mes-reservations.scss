@@ -344,3 +344,8 @@
   background: var(--c-pastel);
   color: var(--c-brand-navy);
 }
+
+.badge--abonne {
+  background: color-mix(in srgb, var(--c-success) 14%, #fff);
+  color: var(--c-success);
+}

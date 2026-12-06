@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,6 +25,8 @@ import { formatMontant } from '../../models/tarif.models';
 import { Salle } from '../../models/salle.models';
 import { ReservationService } from '../../services/reservation.service';
 import { AuthService } from '../../services/auth.service';
+import { SubscriptionService } from '../../services/subscription.service';
+import { UserSubscription } from '../../models/subscription.models';
 import { Alert } from '../alert/alert';
 
 /**
@@ -53,7 +56,7 @@ type Validation = { etat: 'aucune' } | { etat: 'encours' } | { etat: 'ok'; messa
  */
 @Component({
   selector: 'app-reservation-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatIconModule, MatProgressSpinnerModule, Alert],
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatIconModule, MatProgressSpinnerModule, Alert, DecimalPipe],
   templateUrl: './reservation-dialog.html',
   styleUrl: './reservation-dialog.scss',
 })
@@ -147,7 +150,16 @@ export class ReservationDialog {
 
   private validationSub?: Subscription;
 
+  /** Abonnement actif de l'inscrit : sert à lui expliquer que la remise s'applique automatiquement. */
+  protected readonly abonnement = signal<UserSubscription | null>(null);
+  protected readonly abonnementCouvreSalle = computed(() =>
+    !!this.abonnement()?.allowedRoomTypes.split(',').map((t) => t.trim()).includes(this.salle.type));
+
   constructor() {
+    inject(SubscriptionService).mesAbonnements()
+      .pipe(takeUntilDestroyed(this.destroyRef), catchError(() => EMPTY))
+      .subscribe((list) => this.abonnement.set(
+        list.find((s) => s.status === 'ACTIF' && !!s.currentPeriodEnd && new Date(s.currentPeriodEnd) > new Date()) ?? null));
     this.appliquerType(this.form.controls.typeReservation.value);
     this.form.controls.typeReservation.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))

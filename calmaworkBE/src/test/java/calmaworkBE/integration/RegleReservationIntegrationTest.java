@@ -35,6 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class RegleReservationIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String REGLES = "/api/regles-reservation";
     private static final String PASSWORD = "motdepasse123";
@@ -57,6 +60,7 @@ class RegleReservationIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         regleRepository.deleteAll();
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
         createUser("gerant@calma.tn", Role.GERANT, null);
         createUser("inscrit@calma.tn", Role.INSCRIT, Profil.ETUDIANT);

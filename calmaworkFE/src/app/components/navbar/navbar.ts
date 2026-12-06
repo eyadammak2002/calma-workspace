@@ -36,6 +36,8 @@ export class Navbar {
   protected readonly isAuthenticated = this.authService.isAuthenticated;
   protected readonly user = this.authService.currentUser;
   @Input() showNavigation = true;
+  /** Menu propre à un espace (ex. inscrit) : affiché dans la barre du haut à la place du menu par rôle. */
+  @Input() links: { label: string; route: string; icon: string }[] = [];
 
   /** Liens visibles pour le rôle de l'utilisateur connecté. */
   protected readonly items = computed(() => {
@@ -85,8 +87,15 @@ export class Navbar {
     this.notificationsError.set(false);
     this.notificationService.inbox().subscribe({
       next: (notifications) => {
+        // Les notifications gardent leur état « non lue » à l'affichage ; le compteur disparaît dès l'ouverture
+        // et elles passent à « lue » côté serveur (elles apparaîtront lues à la prochaine ouverture).
         this.notifications.set(notifications);
-        this.refreshUnreadCount();
+        if (notifications.some((n) => !n.read) || this.unreadCount() > 0) {
+          this.unreadCount.set(0);
+          this.notificationService.markAllRead().subscribe({
+            error: () => this.refreshUnreadCount(),
+          });
+        }
       },
       error: () => {
         this.notifications.set([]);

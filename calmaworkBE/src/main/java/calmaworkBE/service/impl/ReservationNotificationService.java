@@ -3,6 +3,7 @@ package calmaworkBE.service.impl;
 import calmaworkBE.dao.NotificationPreferenceRepository;
 import calmaworkBE.dao.NotificationRepository;
 import calmaworkBE.dao.ReservationRepository;
+import calmaworkBE.dao.UserRepository;
 import calmaworkBE.entities.Notification;
 import calmaworkBE.entities.NotificationPreference;
 import calmaworkBE.entities.Reservation;
@@ -10,7 +11,6 @@ import calmaworkBE.entities.User;
 import calmaworkBE.entities.enums.NotificationChannel;
 import calmaworkBE.entities.enums.NotificationStatus;
 import calmaworkBE.entities.enums.NotificationType;
-import calmaworkBE.entities.enums.StatutPaiement;
 import calmaworkBE.entities.enums.StatutReservation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,18 +34,22 @@ public class ReservationNotificationService {
     private final NotificationPreferenceRepository preferenceRepository;
     private final NotificationProperties settings;
     private final ReservationRepository reservationRepository;
+    private final UserRepository userRepository;
     private final Clock clock;
 
     @Transactional
     public void reservationCreee(Reservation reservation) {
-        if (reservation.getStatut() == StatutReservation.CONFIRMEE && estPaiementConfirme(reservation)) {
+        if (reservation.getStatut() == StatutReservation.CONFIRMEE) {
             confirmer(reservation);
+        } else if (reservation.getStatut() == StatutReservation.EN_ATTENTE_AUTORISATION) {
+            // Élève du secondaire : on prévient immédiatement que la réservation attend la validation du parent
+            planifierEvenement(reservation, NotificationType.RESERVATION_PENDING_PARENT, "pending");
         }
     }
 
     @Transactional
     public void reservationConfirmee(Reservation reservation) {
-        if (reservation.getStatut() == StatutReservation.CONFIRMEE && estPaiementConfirme(reservation)) {
+        if (reservation.getStatut() == StatutReservation.CONFIRMEE) {
             planifierEvenement(reservation, NotificationType.RESERVATION_CONFIRMATION, "initial");
             planifierRappels(reservation);
         }
@@ -61,7 +65,7 @@ public class ReservationNotificationService {
         annulerRappelsEnAttente(reservation);
         if (reservation.getStatut() == StatutReservation.CONFIRMEE) {
             planifierEvenement(reservation, NotificationType.RESERVATION_MODIFIED, "mod:" + UUID.randomUUID());
-            if (estPaiementConfirme(reservation)) planifierRappels(reservation);
+            planifierRappels(reservation);
         }
     }
 
@@ -112,7 +116,8 @@ public class ReservationNotificationService {
         User user = reservation.getUser();
         if (user == null) return;
         NotificationPreference preference = preference(user);
-        boolean confirmation = type == NotificationType.RESERVATION_CONFIRMATION;
+        boolean confirmation = type == NotificationType.RESERVATION_CONFIRMATION
+                || type == NotificationType.RESERVATION_PENDING_PARENT;
         boolean inAppPreference = confirmation ? preference.isConfirmationInApp() : true;
         boolean emailPreference = confirmation ? preference.isConfirmationEmail() : true;
         programmerCanal(reservation, type, NotificationChannel.IN_APP, inAppPreference,
@@ -165,6 +170,7 @@ public class ReservationNotificationService {
     private String titre(NotificationType type, Reservation reservation) {
         return switch (type) {
             case RESERVATION_CONFIRMATION -> "Réservation confirmée";
+            case RESERVATION_PENDING_PARENT -> "En attente de validation de votre parent";
             case RESERVATION_REMINDER_24H, RESERVATION_REMINDER_2H, RESERVATION_REMINDER_30M ->
                     "Rappel : " + reservation.getSalle().getNom();
             case RESERVATION_MODIFIED -> "Réservation modifiée";
@@ -181,6 +187,9 @@ public class ReservationNotificationService {
             case RESERVATION_CONFIRMATION -> "Votre réservation " + reservation.getId() + " à "
                     + reservation.getSalle().getNom() + " est confirmée (" + slot + "). Paiement : "
                     + reservation.getStatutPaiement() + ".";
+            case RESERVATION_PENDING_PARENT -> "Votre réservation " + reservation.getId() + " à "
+                    + reservation.getSalle().getNom() + " (" + slot + ") est en attente de validation de "
+                    + nomParent(reservation) + ". Vous serez notifié dès sa réponse.";
             case RESERVATION_REMINDER_24H, RESERVATION_REMINDER_2H, RESERVATION_REMINDER_30M ->
                     "Votre séance à " + reservation.getSalle().getNom() + " commence dans environ "
                             + EmailService.formaterDelai(minutesBeforeStart) + " (" + slot + ").";
@@ -195,8 +204,16 @@ public class ReservationNotificationService {
         return preferenceRepository.save(NotificationPreference.builder().user(user).build());
     }
 
-    private boolean estPaiementConfirme(Reservation reservation) {
-        return reservation.getStatutPaiement() == StatutPaiement.PAYE;
+    /** Nom du parent lié (compte parent s'il existe), sinon son adresse e-mail. */
+    private String nomParent(Reservation reservation) {
+        return emailParentNom(userRepository, reservation.getUser().getEmailParent());
+    }
+
+    static String emailParentNom(UserRepository users, String emailParent) {
+        if (emailParent == null || emailParent.isBlank()) return "votre parent";
+        return users.findByEmail(emailParent.trim().toLowerCase())
+                .map(u -> u.getPrenom() + " " + u.getNom())
+                .orElse(emailParent);
     }
 
     private LocalDateTime maintenant() {

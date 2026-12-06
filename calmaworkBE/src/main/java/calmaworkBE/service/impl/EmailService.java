@@ -1,5 +1,6 @@
 package calmaworkBE.service.impl;
 
+import calmaworkBE.dao.UserRepository;
 import calmaworkBE.entities.AutorisationParentale;
 import calmaworkBE.entities.Reservation;
 import calmaworkBE.entities.User;
@@ -41,8 +42,17 @@ public class EmailService {
     @Value("${calma.notifications.location-label:Calma WorkSpace}")
     private String emplacement;
 
-    public EmailService(ObjectProvider<JavaMailSender> mailSender) {
+    private final UserRepository userRepository;
+    private final CheckInQrTokenService qrTokenService;
+
+    @Value("${calma.checkin.qr-token-expiration-hours:24}")
+    private int qrTokenExpirationHours;
+
+    public EmailService(ObjectProvider<JavaMailSender> mailSender, UserRepository userRepository,
+                        CheckInQrTokenService qrTokenService) {
         this.mailSender = mailSender;
+        this.userRepository = userRepository;
+        this.qrTokenService = qrTokenService;
     }
 
     /** Demande initiale au parent, avec les deux actions (chacune mène à une page de confirmation explicite). */
@@ -104,9 +114,7 @@ public class EmailService {
         String recap = recap(r);
         switch (a.getStatut()) {
             case APPROUVEE -> {
-                envoyer(emailEleve, "Votre réservation est confirmée", """
-                        <p>Bonjour,</p><p>Votre parent a accepté votre demande : la réservation est <strong>confirmée</strong>.</p>%s
-                        """.formatted(recap));
+                // L'élève reçoit sa confirmation (e-mail + notification) via ReservationNotificationService
                 envoyer(a.getEmailParent(), "Réservation de " + eleve(a) + " confirmée", """
                         <p>Bonjour,</p><p>Merci pour votre réponse. La réservation de <strong>%s</strong> est confirmée.</p>%s
                         """.formatted(esc(eleve(a)), recap));
@@ -172,6 +180,7 @@ public class EmailService {
         String end = reservation.getDateFin().format(HH_MM);
         String subject;
         String body;
+        byte[] qr = null;
         switch (type) {
             case RESERVATION_CONFIRMATION -> {
                 subject = "Votre réservation Calma WorkSpace est confirmée";
@@ -190,7 +199,20 @@ public class EmailService {
                         reservation.getMontantTotal() == null ? "Non défini" : reservation.getMontantTotal() + " TND",
                         detailsUrl);
             }
+            case RESERVATION_PENDING_PARENT -> {
+                subject = "Réservation en attente de validation de votre parent";
+                body = """
+                        <p>Bonjour %s,</p>
+                        <p>Votre demande de réservation a bien été enregistrée. Elle est <strong>en attente de validation de %s</strong> :
+                        le créneau est retenu jusqu'à sa réponse et vous recevrez une confirmation dès qu'il aura accepté.</p>
+                        %s
+                        <p>Salle : <strong>%s</strong><br>Référence : <strong>RES-%d</strong></p>
+                        """.formatted(esc(nomComplet(reservation)), esc(ReservationNotificationService.emailParentNom(
+                                userRepository, reservation.getUser().getEmailParent())),
+                        recap(reservation), room, reservation.getId());
+            }
             case RESERVATION_REMINDER_24H, RESERVATION_REMINDER_2H, RESERVATION_REMINDER_30M -> {
+                qr = qrPng(reservation);
                 String delai = formaterDelai(minutesBeforeStart);
                 subject = "Rappel : votre séance approche";
                 body = """
@@ -199,10 +221,13 @@ public class EmailService {
                         <p>Salle : <strong>%s</strong><br>
                         Date : <strong>%s</strong><br>
                         Horaire : <strong>%s – %s</strong><br>
-                        Emplacement : <strong>%s</strong></p>
+                        Emplacement : <strong>%s</strong><br>
+                        Référence : <strong>RES-%d</strong></p>
+                        <p>Présentez ce QR Code à l'agent de suivi à votre arrivée pour valider votre présence :</p>
+                        <p style="text-align:center"><img src="cid:qr" alt="QR Code de la réservation" width="220" height="220"></p>
                         <p><a href="%s">Consulter les détails de votre réservation</a></p>
                         """.formatted(esc(nomComplet(reservation)), delai, room, date, start, end,
-                        lieu, detailsUrl);
+                        lieu, reservation.getId(), detailsUrl);
             }
             case RESERVATION_MODIFIED -> {
                 subject = "Votre réservation a été modifiée";
@@ -222,10 +247,24 @@ public class EmailService {
             }
             default -> throw new IllegalArgumentException("Type de notification non pris en charge : " + type);
         }
-        return envoyer(reservation.getUser().getEmail(), subject, body);
+        return envoyer(reservation.getUser().getEmail(), subject, body, qr);
+    }
+
+    /** QR Code de check-in : même jeton signé que celui affiché dans « Mes réservations ». */
+    private byte[] qrPng(Reservation reservation) {
+        try {
+            return QrCodeImage.png(qrTokenService.tokenFor(reservation, qrTokenExpirationHours), 280);
+        } catch (Exception e) {
+            log.warn("[EMAIL] QR Code non généré pour la réservation {} : {}", reservation.getId(), e.getMessage());
+            return null;
+        }
     }
 
     private boolean envoyer(String destinataire, String sujet, String contenu) {
+        return envoyer(destinataire, sujet, contenu, null);
+    }
+
+    private boolean envoyer(String destinataire, String sujet, String contenu, byte[] qr) {
         JavaMailSender sender = mailSender.getIfAvailable();
         if (sender == null || expediteur.isBlank()) {
             log.warn("[EMAIL NON ENVOYÉ : SMTP non configuré] À : {} | Objet : {}", destinataire, sujet);
@@ -233,11 +272,14 @@ public class EmailService {
         }
         try {
             MimeMessage message = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            MimeMessageHelper helper = new MimeMessageHelper(message, qr != null, "UTF-8");
             helper.setFrom(expediteur, "Calma WorkSpace");
             helper.setTo(destinataire);
             helper.setSubject(sujet);
             helper.setText(gabarit(contenu), true);
+            if (qr != null) {
+                helper.addInline("qr", new org.springframework.core.io.ByteArrayResource(qr), "image/png");
+            }
             sender.send(message);
             log.info("[EMAIL] Envoyé à {} : {}", destinataire, sujet);
             return true;

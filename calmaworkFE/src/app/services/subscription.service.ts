@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
+  AgentAbonnementStats,
   SubscriptionManagerStats,
   SubscriptionPayment,
   SubscriptionPlan,
@@ -17,6 +18,14 @@ export class SubscriptionService {
   private readonly memberUrl = `${API_BASE_URL}/abonnements`;
   private readonly managerUrl = `${API_BASE_URL}/gerant/abonnements`;
   private readonly agentUrl = `${API_BASE_URL}/paiements/abonnements`;
+
+  agentHistorique(): Observable<SubscriptionPayment[]> {
+    return this.http.get<SubscriptionPayment[]>(`${this.agentUrl}/historique`);
+  }
+
+  agentStats(): Observable<AgentAbonnementStats> {
+    return this.http.get<AgentAbonnementStats>(`${this.agentUrl}/stats`);
+  }
 
   offres(): Observable<SubscriptionPlan[]> {
     return this.http.get<SubscriptionPlan[]>(`${this.memberUrl}/offres`);

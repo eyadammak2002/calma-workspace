@@ -23,6 +23,10 @@ export class NotificationApiService {
     return this.http.get<number>(`${this.memberUrl}/unread-count`);
   }
 
+  markAllRead(): Observable<void> {
+    return this.http.patch<void>(`${this.memberUrl}/read-all`, {});
+  }
+
   markRead(id: number): Observable<void> {
     return this.http.patch<void>(`${this.memberUrl}/${id}/read`, {});
   }

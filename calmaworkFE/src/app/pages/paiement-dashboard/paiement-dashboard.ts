@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -16,7 +16,7 @@ type Periode = 7 | 30 | 90;
 
 @Component({
   selector: 'app-paiement-dashboard',
-  imports: [MatIconModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [MatIconModule, RouterLink, DatePipe, DecimalPipe, NgOptimizedImage],
   templateUrl: './paiement-dashboard.html',
   styleUrl:    './paiement-dashboard.scss',
 })

@@ -29,6 +29,16 @@ public class PaiementAbonnementController {
         return subscriptionService.paiementsAConfirmer();
     }
 
+    @GetMapping("/historique")
+    public List<SubscriptionPaymentResponse> historique() {
+        return subscriptionService.historiquePaiements();
+    }
+
+    @GetMapping("/stats")
+    public calmaworkBE.dto.AgentAbonnementStatsResponse stats() {
+        return subscriptionService.statistiquesAgent();
+    }
+
     @PostMapping("/{id}/confirmer")
     public SubscriptionPaymentResponse confirmer(@AuthenticationPrincipal AuthenticatedUser agent,
                                                  @PathVariable Long id,

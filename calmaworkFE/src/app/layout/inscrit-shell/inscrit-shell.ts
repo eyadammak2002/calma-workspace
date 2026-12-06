@@ -1,6 +1,4 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
 
 import { PROFIL_OPTIONS, Profil } from '../../models/auth.models';
 import { AuthService } from '../../services/auth.service';
@@ -15,7 +13,7 @@ interface InscritNavItem {
 
 @Component({
   selector: 'app-inscrit-shell',
-  imports: [RouterLink, RouterLinkActive, MatIconModule, Navbar, Footer],
+  imports: [Navbar, Footer],
   templateUrl: './inscrit-shell.html',
   styleUrl: './inscrit-shell.scss',
 })
@@ -32,22 +30,22 @@ export class InscritShell {
 
 function profileNavItems(profile: Profil): InscritNavItem[] {
   const dashboardLabels: Record<Profil, string> = {
-    ETUDIANT: 'Mon espace étudiant',
-    ELEVE_SECONDAIRE: 'Mon espace révisions',
-    DEVELOPPEUR: 'Espace développeur',
-    ENTREPRENEUR: 'Espace entrepreneur',
+    ETUDIANT: 'Mon espace',
+    ELEVE_SECONDAIRE: 'Mon espace',
+    DEVELOPPEUR: 'Mon espace',
+    ENTREPRENEUR: 'Mon espace',
   };
   const reservationLabels: Record<Profil, string> = {
-    ETUDIANT: 'Réserver une salle',
+    ETUDIANT: 'Réserver',
     ELEVE_SECONDAIRE: 'Trouver un espace',
-    DEVELOPPEUR: 'Réserver un espace de concentration',
+    DEVELOPPEUR: 'Réserver',
     ENTREPRENEUR: 'Organiser une réunion',
   };
   const historyLabels: Record<Profil, string> = {
     ETUDIANT: 'Mes réservations',
     ELEVE_SECONDAIRE: 'Mon planning',
     DEVELOPPEUR: 'Mes sessions',
-    ENTREPRENEUR: 'Réunions & historique',
+    ENTREPRENEUR: 'Mes réunions',
   };
 
   return [
@@ -55,10 +53,8 @@ function profileNavItems(profile: Profil): InscritNavItem[] {
     { label: reservationLabels[profile], route: '/reserver', icon: profile === 'ENTREPRENEUR' ? 'groups' : 'meeting_room' },
     { label: historyLabels[profile], route: '/mes-reservations', icon: 'event_note' },
     ...(profile === 'ELEVE_SECONDAIRE'
-      ? [{ label: 'Autorisations parentales', route: '/mes-autorisations', icon: 'family_restroom' }]
+      ? [{ label: 'Autorisations', route: '/mes-autorisations', icon: 'family_restroom' }]
       : []),
     { label: 'Mon abonnement', route: '/mon-abonnement', icon: 'card_membership' },
-    { label: 'Notifications', route: '/parametres-notifications', icon: 'notifications' },
-    { label: 'Mon profil', route: '/profil', icon: 'account_circle' },
   ];
 }

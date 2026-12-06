@@ -36,6 +36,16 @@ public interface SubscriptionPaymentRepository extends JpaRepository<Subscriptio
             + "left join fetch p.agent where p.status = :status order by p.createdAt asc")
     List<SubscriptionPayment> findByStatusWithDetails(@Param("status") StatutPaiementAbonnement status);
 
+    @Query("select p from SubscriptionPayment p join fetch p.subscription s join fetch p.user "
+            + "left join fetch p.agent where p.status in :statuses order by p.createdAt desc")
+    List<SubscriptionPayment> findByStatusInWithDetails(
+            @Param("statuses") java.util.Collection<StatutPaiementAbonnement> statuses);
+
+    @Query("select count(p) from SubscriptionPayment p "
+            + "where p.status = calmaworkBE.entities.enums.StatutPaiementAbonnement.PAYE "
+            + "and p.paymentDate >= :start and p.paymentDate < :end")
+    long countPaidBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
     @Query("select coalesce(sum(p.amount), 0) from SubscriptionPayment p "
             + "where p.status = calmaworkBE.entities.enums.StatutPaiementAbonnement.PAYE "
             + "and p.paymentDate >= :start and p.paymentDate < :end "

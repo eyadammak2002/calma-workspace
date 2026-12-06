@@ -4,6 +4,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
 
+import { environment } from '../../environments/environment';
 import {
   LoginRequest,
   LoginResponse,
@@ -13,7 +14,7 @@ import {
 } from '../models/auth.models';
 
 /** URL de base de l'API (à déplacer dans un fichier d'environnement au moment du déploiement). */
-export const API_BASE_URL = 'http://localhost:8081/api';
+export const API_BASE_URL = environment.apiBaseUrl;
 
 export const SESSION_STORAGE_KEY = 'calma.session';
 

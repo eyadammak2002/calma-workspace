@@ -27,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AgentUpdateIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String PASSWORD = "motdepasse123";
 
@@ -41,6 +44,7 @@ class AgentUpdateIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
         create("gerant@calma.tn", Role.GERANT, null);
         create("inscrit@calma.tn", Role.INSCRIT, Profil.ETUDIANT);

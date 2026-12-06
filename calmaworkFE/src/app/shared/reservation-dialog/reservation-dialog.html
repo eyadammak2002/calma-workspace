@@ -46,6 +46,12 @@
           <dt>Participants</dt>
           <dd data-testid="recap-participants">{{ done.reservation.nombreParticipants }}</dd>
         </div>
+        @if (done.reservation.abonnementId && (done.reservation.montantReduction ?? 0) > 0) {
+          <div class="recap__row recap__row--avantage">
+            <dt><mat-icon aria-hidden="true">card_membership</mat-icon> Abonnement utilisé</dt>
+            <dd><span class="recap__badge-abonne">Vous économisez {{ formatMontant(done.reservation.montantReduction!, 'TND') }}</span></dd>
+          </div>
+        }
         @if (done.reservation.montantTotal != null) {
           @if ((done.reservation.montantReduction ?? 0) > 0) {
             <div class="recap__row">
@@ -122,11 +128,33 @@
             <dd class="recap__economie">− {{ formatMontant(prev.montantHoraire - (prev.montantAvantReduction ?? prev.montantTotal), prev.devise) }}</dd>
           </div>
         }
+        @if (prev.abonnementMotifRefus) {
+          <div class="recap__refus" role="status" data-testid="abonnement-non-applique">
+            <mat-icon aria-hidden="true">block</mat-icon>
+            <div>
+              <strong>Abonnement non appliqué à cette réservation</strong>
+              <span>{{ prev.abonnementMotifRefus }}</span>
+              <span>Le tarif standard s’applique.</span>
+            </div>
+          </div>
+        }
         @if (prev.abonnementId) {
           <div class="recap__row recap__row--avantage">
             <dt><mat-icon aria-hidden="true">card_membership</mat-icon> Avantages de l’abonnement</dt>
-            <dd>{{ prev.heuresInclusesAppliquees ?? 0 }} h incluses</dd>
+            <dd>
+              <span class="recap__badge-abonne" data-testid="badge-abonne">
+                Tarif Abonné appliqué@if ((prev.tauxReduction ?? 0) > 0) { (-{{ prev.tauxReduction | number: '1.0-2' }} %) }
+              </span>
+              @if (prev.abonnementNom) { <small>{{ prev.abonnementNom }}</small> }
+              @if ((prev.heuresInclusesAppliquees ?? 0) > 0) { <small>{{ prev.heuresInclusesAppliquees }} h incluses</small> }
+            </dd>
           </div>
+          @if ((prev.montantReduction ?? 0) > 0) {
+            <div class="recap__row">
+              <dt>Prix standard</dt>
+              <dd class="recap__barre" data-testid="prix-standard-barre">{{ formatMontant(prev.montantAvantReduction ?? prev.montantTotal, prev.devise) }}</dd>
+            </div>
+          }
           @if ((prev.montantReduction ?? 0) > 0) {
             <div class="recap__row">
               <dt>Réduction abonnement</dt>
@@ -172,6 +200,25 @@
     </header>
 
     <mat-dialog-content class="drawer__body">
+      @if (abonnement(); as abo) {
+        @if (abonnementCouvreSalle()) {
+          <div class="abo-info abo-info--ok" data-testid="abonnement-actif">
+            <mat-icon aria-hidden="true">card_membership</mat-icon>
+            <p>
+              <strong>Abonnement « {{ abo.planName }} » actif.</strong>
+              Il s'applique <strong>automatiquement</strong> à cette réservation :
+              @if (abo.discountPercentage > 0) { <strong>{{ abo.discountPercentage | number: '1.0-2' }} % de remise</strong> }
+              @if (abo.includedHours !== null) { · {{ abo.includedHours }} h incluses par mois ({{ abo.usedIncludedHours }} h utilisées) }
+              — rien à saisir, le prix réduit s'affiche au récapitulatif.
+            </p>
+          </div>
+        } @else {
+          <div class="abo-info abo-info--ko" data-testid="abonnement-non-couvert">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <p><strong>Abonnement non appliqué :</strong> votre formule « {{ abo.planName }} » ne couvre pas ce type de salle. Le tarif standard sera appliqué.</p>
+          </div>
+        }
+      }
       @if (conflictMessage(); as message) {
         <app-alert type="warning" testId="conflict-message">{{ message }}</app-alert>
       }

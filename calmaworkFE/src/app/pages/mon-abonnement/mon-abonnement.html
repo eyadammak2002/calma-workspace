@@ -1,14 +1,22 @@
 <section class="subscription-page">
-  <header class="page-head">
-    <div>
-      <span class="eyebrow">ESPACE PERSONNEL</span>
+  <header class="banner">
+    <div class="banner__text">
+      <span class="badge-space"><mat-icon aria-hidden="true">card_membership</mat-icon> Espace personnel</span>
       <h1>Mon abonnement</h1>
-      <p>Choisissez une formule, puis réglez-la auprès de l’agent de paiement. L’abonnement sera activé après confirmation.</p>
+      <p>Découvrez nos formules et profitez pleinement des espaces de travail de Calma WorkSpace.</p>
+      <button class="refresh" type="button" (click)="load()" [disabled]="loading()">
+        <mat-icon aria-hidden="true">refresh</mat-icon> Actualiser
+      </button>
     </div>
-    <button class="refresh" type="button" (click)="load()" [disabled]="loading()">
-      <mat-icon>refresh</mat-icon> Actualiser
-    </button>
+    <div class="banner__media">
+      <img ngSrc="images/IMG_2316.JPG" alt="Espace de coworking Calma" fill priority sizes="(min-width: 1024px) 45vw, 100vw" />
+    </div>
   </header>
+
+  <div class="info-bar" role="note">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    Choisissez votre formule, puis effectuez le règlement auprès de l’agent de paiement. Votre abonnement sera activé après confirmation du paiement.
+  </div>
 
   @if (error()) {
     <div class="notice notice--error" role="alert">{{ error() }}</div>
@@ -32,14 +40,54 @@
       </section>
     }
 
+    @if (actif(); as abo) {
+      <section class="active-card" data-testid="abonnement-actif">
+        <div class="active-card__head">
+          <span class="plan-icon"><mat-icon>verified</mat-icon></span>
+          <div>
+            <span class="eyebrow">ABONNEMENT ACTIF</span>
+            <h2>{{ abo.planName }}</h2>
+            <p>Valable jusqu’au {{ abo.currentPeriodEnd | date:'dd/MM/yyyy' }}</p>
+          </div>
+        </div>
+        <ul class="active-card__facts">
+          @if (abo.discountPercentage > 0) {
+            <li><mat-icon>sell</mat-icon><span><strong>{{ abo.discountPercentage | number:'1.0-2' }} %</strong> de remise sur vos réservations</span></li>
+          }
+          @if (abo.includedHours !== null) {
+            <li><mat-icon>schedule</mat-icon>
+              <span><strong>{{ abo.usedIncludedHours | number:'1.0-2' }} / {{ abo.includedHours }} h</strong> incluses utilisées ce mois-ci
+                (reste {{ restantes(abo) | number:'1.0-2' }} h gratuites)</span></li>
+          }
+          <li><mat-icon>meeting_room</mat-icon><span>{{ salleLibelles(abo.allowedRoomTypes) }}</span></li>
+        </ul>
+        <div class="active-card__how">
+          <strong>Comment l’utiliser ?</strong>
+          <ol>
+            <li>Réservez une salle comme d’habitude, sans rien activer.</li>
+            <li>L’abonnement s’applique <strong>automatiquement</strong> : un bandeau vert l’indique dans la fenêtre de réservation.</li>
+            <li>Le récapitulatif affiche le prix standard barré, la remise et le montant à payer réduit ; les heures incluses sont gratuites.</li>
+          </ol>
+          <p class="active-card__auto"><mat-icon>bolt</mat-icon> Aucune action à faire : dès que vous réservez une salle couverte, la remise est appliquée automatiquement.
+            Sinon, la raison s’affiche en rouge dans le récapitulatif.</p>
+        </div>
+      </section>
+    } @else if (enAttente()) {
+      <div class="notice" role="status">
+        <strong>Paiement en attente.</strong> Réglez votre formule auprès de l’agent de paiement : l’abonnement et sa remise
+        seront activés dès sa confirmation.
+      </div>
+    }
+
     <section class="section-block">
       <div class="section-title">
-        <div><span class="eyebrow">FORMULES</span><h2>Choisissez votre rythme</h2></div>
+        <div><span class="eyebrow">FORMULES</span><h2>Nos formules</h2><p class="lead">Trouvez l’offre qui correspond à vos besoins</p></div>
         <span>{{ plans().length }} offre(s) disponible(s)</span>
       </div>
       <div class="plan-grid">
         @for (plan of plans(); track plan.id) {
-          <article class="plan-card">
+          <article class="plan-card" [class.plan-card--popular]="plan.id === populaireId()">
+            @if (plan.id === populaireId()) { <span class="popular"><mat-icon>star</mat-icon> Plus populaire</span> }
             <div class="plan-card__top">
               <span class="plan-icon"><mat-icon>workspace_premium</mat-icon></span>
               <span class="plan-price">{{ plan.monthlyPrice | number:'1.2-3' }} <small>{{ plan.currency }} / mois</small></span>
@@ -56,7 +104,7 @@
               @if (plan.maxReservations !== null) {
                 <li><mat-icon>event_available</mat-icon>{{ plan.maxReservations }} réservations maximum / mois</li>
               }
-              <li><mat-icon>meeting_room</mat-icon>{{ plan.allowedRoomTypes.length }} type(s) de salle éligible(s)</li>
+              <li><mat-icon>meeting_room</mat-icon>{{ plan.allowedRoomTypes.length }} type(s) de salle éligible(s) : {{ planSalles(plan.allowedRoomTypes) }}</li>
             </ul>
             <details><summary>Conditions d’utilisation</summary><p>{{ plan.terms }}</p></details>
             <button type="button" class="button plan-cta" (click)="requestSubscription(plan)" [disabled]="busy() || !!selectedPlan()">
@@ -70,7 +118,7 @@
     </section>
 
     <section class="section-block">
-      <div class="section-title"><div><span class="eyebrow">SUIVI</span><h2>Mes abonnements</h2></div></div>
+      <div class="section-title"><div><span class="eyebrow">SUIVI</span><h2>Mes abonnements</h2><p class="lead">Suivez votre abonnement actuel, sa validité et l’historique de vos paiements.</p></div></div>
       <div class="subscription-list">
         @for (subscription of subscriptions(); track subscription.id) {
           <article class="history-card">
@@ -81,7 +129,14 @@
                 <p>{{ subscription.monthlyPrice | number:'1.2-3' }} {{ subscription.currency }} / mois
                   @if (subscription.currentPeriodEnd) { · Échéance {{ subscription.currentPeriodEnd | date:'dd/MM/yyyy' }} }
                 </p>
-                <small>Heures utilisées : {{ subscription.usedIncludedHours }} / {{ subscription.includedHours ?? '—' }} h</small>
+                @if (subscription.includedHours !== null) {
+                  <div class="progress" aria-label="Heures utilisées">
+                    <span>Heures utilisées : {{ subscription.usedIncludedHours }} / {{ subscription.includedHours }} h</span>
+                    <div class="progress__bar"><i [style.width.%]="progress(subscription)"></i></div>
+                  </div>
+                } @else if (subscription.discountPercentage > 0) {
+                  <small>{{ subscription.discountPercentage | number:'1.0-2' }} % de remise sur les salles couvertes</small>
+                }
               </div>
             </div>
             <span class="status" [class.status--active]="subscription.status === 'ACTIF'">

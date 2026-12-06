@@ -32,7 +32,8 @@ public class NotificationCenterService {
             NotificationType.RESERVATION_REMINDER_24H,
             NotificationType.RESERVATION_REMINDER_2H,
             NotificationType.RESERVATION_REMINDER_30M);
-    private static final List<NotificationType> CONFIRMATIONS = List.of(NotificationType.RESERVATION_CONFIRMATION);
+    private static final List<NotificationType> CONFIRMATIONS = List.of(NotificationType.RESERVATION_CONFIRMATION,
+            NotificationType.RESERVATION_PENDING_PARENT);
 
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
@@ -54,6 +55,11 @@ public class NotificationCenterService {
     public long unreadCount(String email) {
         return notificationRepository.countByUserIdAndChannelAndStatusAndReadFalse(
                 utilisateur(email).getId(), NotificationChannel.IN_APP, NotificationStatus.SENT);
+    }
+
+    @Transactional
+    public void marquerToutesLues(String email) {
+        notificationRepository.marquerToutesLues(utilisateur(email).getId());
     }
 
     @Transactional

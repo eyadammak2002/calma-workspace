@@ -30,6 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ProfilIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    private calmaworkBE.dao.NotificationPreferenceRepository notificationPreferenceRepository;
+
 
     private static final String ME = "/api/users/me";
     private static final String PASSWORD = "motdepasse123";
@@ -48,6 +51,7 @@ class ProfilIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        notificationPreferenceRepository.deleteAll();
         userRepository.deleteAll();
         createUser("inscrit@calma.tn", "Ben Ali", Role.INSCRIT, Profil.ETUDIANT);
         createUser("autre@calma.tn", "Autre", Role.INSCRIT, Profil.DEVELOPPEUR);
