@@ -152,6 +152,11 @@ export const routes: Routes = [
         title: 'Gestion des agents - Calma WorkSpace',
       },
       {
+        path: 'inscrits',
+        loadComponent: () => import('./pages/gerant-inscrits/gerant-inscrits').then((m) => m.GerantInscrits),
+        title: 'Gestion des inscrits - Calma WorkSpace',
+      },
+      {
         path: 'salles',
         loadComponent: () => import('./pages/gerant-salles/gerant-salles').then((m) => m.GerantSalles),
         title: 'Gestion des salles - Calma WorkSpace',

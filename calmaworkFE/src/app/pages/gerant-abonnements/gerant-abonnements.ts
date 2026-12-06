@@ -7,10 +7,12 @@ import { forkJoin } from 'rxjs';
 import { SubscriptionManagerStats, SubscriptionPlan, SubscriptionPlanRequest, UserSubscription } from '../../models/subscription.models';
 import { TYPE_SALLE_OPTIONS, TypeSalle } from '../../models/salle.models';
 import { SubscriptionService } from '../../services/subscription.service';
+import { PageHero } from '../../shared/page-hero/page-hero';
+import { StatCard } from '../gerant-dashboard/stat-card/stat-card';
 
 @Component({
   selector: 'app-gerant-abonnements',
-  imports: [DatePipe, DecimalPipe, FormsModule, MatIconModule],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatIconModule, PageHero, StatCard],
   templateUrl: './gerant-abonnements.html',
   styleUrl: './gerant-abonnements.scss',
 })

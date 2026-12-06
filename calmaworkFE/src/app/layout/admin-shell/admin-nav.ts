@@ -10,6 +10,7 @@ export interface AdminNavItem {
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'Dashboard', route: '/gerant/dashboard', icon: 'space_dashboard' },
   { label: 'Gestion des agents', route: '/gerant/agents', icon: 'manage_accounts' },
+  { label: 'Gestion des inscrits', route: '/gerant/inscrits', icon: 'groups' },
   { label: 'Gestion des salles', route: '/gerant/salles', icon: 'meeting_room' },
   { label: 'Réservations', route: '/gerant/reservations', icon: 'event_note' },
   { label: 'Planning du jour', route: '/gerant/planning', icon: 'calendar_today' },

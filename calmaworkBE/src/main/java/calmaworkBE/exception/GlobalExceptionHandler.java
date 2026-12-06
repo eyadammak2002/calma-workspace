@@ -64,6 +64,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
     }
 
+    /** 409 : suppression d'un inscrit ayant un historique ; le message suggère la désactivation. */
+    @ExceptionHandler(InscritHasHistoryException.class)
+    public ResponseEntity<ApiError> handleInscritHasHistory(InscritHasHistoryException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
+    }
+
     /** 409 : créneau déjà réservé (chevauchement ou temps de battement non respecté, US09). */
     @ExceptionHandler(ReservationConflictException.class)
     public ResponseEntity<ApiError> handleReservationConflict(ReservationConflictException ex, HttpServletRequest request) {

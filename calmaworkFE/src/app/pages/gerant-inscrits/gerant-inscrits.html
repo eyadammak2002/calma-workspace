@@ -1,0 +1,146 @@
+<div class="page-wrap">
+  <app-page-hero eyebrow="Inscrits" eyebrowIcon="groups" title="Gestion des inscrits" image="images/IMG_2318.JPG"
+                 description="Consultez les inscrits par profil, modifiez leurs informations, désactivez ou supprimez un compte." />
+
+  <section class="stats" aria-label="Statistiques des inscrits">
+    <app-stat-card icon="groups" label="Inscrits au total" [value]="inscrits() === null ? null : stats().total" tone="navy" />
+    <app-stat-card icon="verified_user" label="Comptes actifs" [value]="inscrits() === null ? null : stats().actifs" tone="navy" />
+    <app-stat-card icon="person_off" label="Comptes désactivés" [value]="inscrits() === null ? null : stats().inactifs" tone="orange" />
+    <article class="split" data-testid="profil-split">
+      <p class="split__title"><mat-icon aria-hidden="true">pie_chart</mat-icon> Répartition par profil</p>
+      @for (p of profils; track p.value) {
+        <div class="split__row">
+          <span class="split__label"><mat-icon aria-hidden="true">{{ profilIcon(p.value) }}</mat-icon>{{ p.label }}</span>
+          <strong>{{ counts()[p.value] }}</strong>
+          <span class="split__bar" aria-hidden="true"><span [style.width.%]="stats().total ? (counts()[p.value] / stats().total) * 100 : 0"></span></span>
+        </div>
+      }
+    </article>
+  </section>
+
+  <section class="team" aria-labelledby="team-title">
+    <header class="team__head">
+      <h2 class="team__title" id="team-title"><mat-icon aria-hidden="true">diversity_3</mat-icon> Liste des inscrits</h2>
+
+      <div class="toolbar" role="search">
+        <label class="toolbar__search">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <span class="visually-hidden">Rechercher un inscrit par nom ou email</span>
+          <input class="cw-field" type="search" placeholder="Rechercher un inscrit…" data-testid="inscrit-search"
+                 [value]="query()" (input)="setQuery($any($event.target).value)" />
+        </label>
+        <label>
+          <span class="visually-hidden">Filtrer par statut</span>
+          <select class="cw-field" [value]="statutFilter()" (change)="setStatut($any($event.target).value)">
+            <option value="TOUS">Tous les statuts</option>
+            <option value="ACTIF">Actifs</option>
+            <option value="INACTIF">Désactivés</option>
+          </select>
+        </label>
+        <label>
+          <span class="visually-hidden">Trier</span>
+          <select class="cw-field" [value]="tri()" (change)="setTri($any($event.target).value)">
+            <option value="RECENT">Plus récents</option>
+            <option value="NOM_ASC">Nom (A → Z)</option>
+            <option value="NOM_DESC">Nom (Z → A)</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Filtrer par profil">
+      <button type="button" role="tab" class="tabs__tab" [class.is-active]="profilFilter() === 'TOUS'"
+              [attr.aria-selected]="profilFilter() === 'TOUS'" (click)="setProfil('TOUS')">
+        Tous <span class="tabs__count">{{ counts()['TOUS'] }}</span>
+      </button>
+      @for (p of profils; track p.value) {
+        <button type="button" role="tab" class="tabs__tab" [class.is-active]="profilFilter() === p.value"
+                [attr.aria-selected]="profilFilter() === p.value" (click)="setProfil(p.value)" [attr.data-testid]="'tab-' + p.value">
+          <mat-icon aria-hidden="true">{{ profilIcon(p.value) }}</mat-icon>{{ p.label }}
+          <span class="tabs__count">{{ counts()[p.value] }}</span>
+        </button>
+      }
+    </div>
+
+    @if (loadError(); as message) {
+      <app-alert type="error" testId="load-error">{{ message }}</app-alert>
+      <button type="button" class="cw-btn cw-btn--ghost team__retry" (click)="load()">Réessayer</button>
+    } @else if (inscrits() === null) {
+      <ul class="rows" aria-busy="true" aria-label="Chargement des inscrits">
+        @for (i of [1, 2, 3]; track i) { <li class="row row--skeleton"></li> }
+      </ul>
+    } @else if (inscrits()!.length === 0) {
+      <div class="empty" data-testid="empty">
+        <p class="empty__title">Aucun inscrit pour le moment</p>
+        <p>Les comptes créés depuis la page d'inscription apparaîtront ici.</p>
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="empty empty--small">
+        <p class="empty__title">Aucun inscrit ne correspond à ces critères.</p>
+        <button type="button" class="cw-btn cw-btn--ghost" (click)="resetFilters()">Réinitialiser les filtres</button>
+      </div>
+    } @else {
+      <div class="rows-head" aria-hidden="true">
+        <span>Inscrit</span><span>Profil</span><span>Statut</span><span>Inscrit le</span><span>Actions</span>
+      </div>
+      <ul class="rows" data-testid="inscrits-list">
+        @for (inscrit of paged(); track inscrit.id; let i = $index) {
+          <li class="row" [style.animation-delay.ms]="i * 40" [attr.data-testid]="'inscrit-' + inscrit.id">
+            <div class="row__who">
+              <span class="row__avatar" [class.row__avatar--off]="!inscrit.actif" aria-hidden="true">{{ initials(inscrit) }}</span>
+              <span class="row__id">
+                <strong>{{ inscrit.prenom }} {{ inscrit.nom }}</strong>
+                <small>{{ inscrit.email }}</small>
+                @if (inscrit.emailParent) { <small class="row__parent">Parent : {{ inscrit.emailParent }}</small> }
+              </span>
+            </div>
+            <span class="row__role">
+              <mat-icon aria-hidden="true">{{ profilIcon(inscrit.profil) }}</mat-icon>{{ profilLabel(inscrit.profil) }}
+            </span>
+            <span class="status" [class.status--off]="!inscrit.actif">
+              <mat-icon aria-hidden="true">{{ inscrit.actif ? 'check_circle' : 'block' }}</mat-icon>
+              {{ inscrit.actif ? 'Actif' : 'Désactivé' }}
+            </span>
+            <span class="row__date">{{ formatDate(inscrit.dateCreation) }}</span>
+            <span class="row__actions">
+              <button type="button" class="cw-icon-btn" (click)="openForm(inscrit)" [disabled]="isBusy(inscrit.id)"
+                      matTooltip="Modifier" [attr.aria-label]="'Modifier ' + inscrit.prenom + ' ' + inscrit.nom"
+                      [attr.data-testid]="'edit-' + inscrit.id">
+                <mat-icon aria-hidden="true">edit</mat-icon>
+              </button>
+              <button type="button" class="cw-icon-btn" (click)="toggle(inscrit)" [disabled]="isBusy(inscrit.id)"
+                      [matTooltip]="inscrit.actif ? 'Désactiver le compte' : 'Réactiver le compte'"
+                      [attr.aria-label]="(inscrit.actif ? 'Désactiver ' : 'Activer ') + inscrit.prenom + ' ' + inscrit.nom"
+                      [attr.data-testid]="'toggle-' + inscrit.id">
+                <mat-icon aria-hidden="true">{{ inscrit.actif ? 'person_off' : 'how_to_reg' }}</mat-icon>
+              </button>
+              <button type="button" class="cw-icon-btn cw-icon-btn--danger" (click)="remove(inscrit)" [disabled]="isBusy(inscrit.id)"
+                      matTooltip="Supprimer" [attr.aria-label]="'Supprimer ' + inscrit.prenom + ' ' + inscrit.nom"
+                      [attr.data-testid]="'delete-' + inscrit.id">
+                <mat-icon aria-hidden="true">delete</mat-icon>
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+
+      <footer class="pager">
+        <span data-testid="range">{{ rangeLabel() }}</span>
+        @if (pageCount() > 1) {
+          <nav class="pager__nav" aria-label="Pagination">
+            <button type="button" class="cw-icon-btn" (click)="goTo(page() - 1)" [disabled]="page() === 1" aria-label="Page précédente">
+              <mat-icon aria-hidden="true">chevron_left</mat-icon>
+            </button>
+            @for (p of pages(); track p) {
+              <button type="button" class="pager__page" [class.is-active]="p === page()" (click)="goTo(p)"
+                      [attr.aria-current]="p === page() ? 'page' : null">{{ p }}</button>
+            }
+            <button type="button" class="cw-icon-btn" (click)="goTo(page() + 1)" [disabled]="page() === pageCount()" aria-label="Page suivante">
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </button>
+          </nav>
+        }
+      </footer>
+    }
+  </section>
+</div>

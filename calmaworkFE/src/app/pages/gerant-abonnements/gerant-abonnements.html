@@ -1,9 +1,10 @@
 <section class="manager-page">
-  <header class="page-head">
-    <div><span class="eyebrow">ESPACE GÉRANT</span><h1>Gestion des abonnements</h1>
-      <p>Configurez les offres et suivez les souscriptions et les revenus enregistrés.</p></div>
-    <button class="refresh" type="button" (click)="load()" [disabled]="loading()"><mat-icon>refresh</mat-icon> Actualiser</button>
-  </header>
+  <app-page-hero eyebrow="Abonnements" eyebrowIcon="card_membership" title="Gestion des abonnements" image="images/IMG_2318.JPG"
+                 description="Configurez les offres et suivez les souscriptions et les revenus enregistrés.">
+    <button type="button" class="cw-btn cw-btn--ghost" (click)="load()" [disabled]="loading()">
+      <mat-icon aria-hidden="true">refresh</mat-icon> Actualiser
+    </button>
+  </app-page-hero>
 
   @if (error()) { <div class="notice notice--error" role="alert">{{ error() }}</div> }
   @if (success()) { <div class="notice notice--success" role="status">{{ success() }}</div> }
@@ -19,16 +20,16 @@
       <option value="">Tous les statuts</option>
       @for (status of statuses; track status.value) { <option [value]="status.value">{{ status.label }}</option> }
     </select></label>
-    <button class="button" type="button" (click)="appliquerFiltres()">Appliquer</button>
+    <button class="cw-btn cw-btn--cta" type="button" (click)="appliquerFiltres()">Appliquer</button>
   </section>
 
   @if (stats(); as summary) {
     <div class="stats-grid">
-      <article><mat-icon>groups</mat-icon><strong>{{ summary.totalSubscribers }}</strong><span>Abonnements enregistrés</span></article>
-      <article><mat-icon>verified</mat-icon><strong>{{ summary.activeSubscriptions }}</strong><span>Actifs</span></article>
-      <article><mat-icon>event_busy</mat-icon><strong>{{ summary.expiredSubscriptions }}</strong><span>Expirés</span></article>
-      <article><mat-icon>payments</mat-icon><strong>{{ summary.monthlyRevenue | number:'1.2-3' }} TND</strong><span>Revenus ce mois</span></article>
-      <article><mat-icon>error_outline</mat-icon><strong>{{ summary.failedPayments }}</strong><span>Paiements échoués</span></article>
+      <app-stat-card icon="groups" label="Abonnements enregistrés" [value]="summary.totalSubscribers" tone="navy" />
+      <app-stat-card icon="verified" label="Actifs" [value]="summary.activeSubscriptions" tone="navy" />
+      <app-stat-card icon="event_busy" label="Expirés" [value]="summary.expiredSubscriptions" tone="orange" />
+      <app-stat-card icon="payments" label="Revenus ce mois (TND)" [value]="summary.monthlyRevenue" tone="navy" />
+      <app-stat-card icon="error_outline" label="Paiements échoués" [value]="summary.failedPayments" tone="orange" />
     </div>
   }
 
@@ -51,8 +52,8 @@
       <label class="terms">Conditions d’utilisation<textarea name="terms" [(ngModel)]="draft.terms" maxlength="4000" rows="3" required></textarea></label>
     </div>
     <div class="form-actions">
-      @if (editingId()) { <button type="button" class="button button--quiet" (click)="reset()">Annuler</button> }
-      <button type="button" class="button" (click)="save()" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : editingId() ? 'Enregistrer les modifications' : 'Créer la formule' }}</button>
+      @if (editingId()) { <button type="button" class="cw-btn cw-btn--ghost" (click)="reset()">Annuler</button> }
+      <button type="button" class="cw-btn cw-btn--cta" (click)="save()" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : editingId() ? 'Enregistrer les modifications' : 'Créer la formule' }}</button>
     </div>
   </section>
 
@@ -68,10 +69,10 @@
             <div class="benefits">{{ plan.includedHours ?? '—' }} h incluses · {{ plan.discountPercentage }} % remise
               · {{ plan.subscriberCount }} souscription(s)</div>
             <div class="card-actions">
-              <button type="button" class="button button--quiet" (click)="edit(plan)"><mat-icon>edit</mat-icon> Modifier</button>
+              <button type="button" class="cw-btn cw-btn--ghost" (click)="edit(plan)"><mat-icon>edit</mat-icon> Modifier</button>
               @if (archiveId() === plan.id) {
                 <span>Archiver cette formule ?</span>
-                <button type="button" class="button button--danger" (click)="archive(plan.id)">Confirmer</button>
+                <button type="button" class="cw-btn cw-btn--cta" (click)="archive(plan.id)">Confirmer</button>
                 <button type="button" class="text-button" (click)="archiveId.set(null)">Garder</button>
               } @else if (plan.active) {
                 <button type="button" class="text-button" (click)="archiveId.set(plan.id)">Archiver</button>
