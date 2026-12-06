@@ -1,7 +1,7 @@
 /**
  * Production (Vercel). Remplacer par l'URL publique du backend Render, suffixée par /api,
- * par exemple https://calma-backend.onrender.com/api
+ * par exemple https://calma-workspace.onrender.com/api
  */
 export const environment = {
-  apiBaseUrl: 'https://calma-backend.onrender.com/api',
+  apiBaseUrl: 'https://calma-workspace.onrender.com/api',
 };

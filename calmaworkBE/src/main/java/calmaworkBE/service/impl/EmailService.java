@@ -36,7 +36,8 @@ public class EmailService {
     @Value("${calma.frontend.base-url:http://localhost:4200}")
     private String frontendBaseUrl;
 
-    @Value("${spring.mail.username:}")
+    /** Adresse d'expédition : CALMA_MAIL_FROM (ex. expéditeur validé chez Brevo), sinon le compte SMTP. */
+    @Value("${calma.mail.from:${spring.mail.username:}}")
     private String expediteur;
 
     @Value("${calma.notifications.location-label:Calma WorkSpace}")
