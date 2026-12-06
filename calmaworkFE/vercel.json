@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "buildCommand": "npx ng build && cp dist/calmaworkFE/browser/index.csr.html dist/calmaworkFE/browser/index.html",
+  "outputDirectory": "dist/calmaworkFE/browser",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

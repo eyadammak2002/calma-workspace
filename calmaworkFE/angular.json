@@ -42,12 +42,9 @@
             "allowedCommonJsDependencies": [
               "qrcode"
             ],
-            "outputMode": "server",
+            "outputMode": "static",
             "security": {
               "allowedHosts": []
-            },
-            "ssr": {
-              "entry": "src/server.ts"
             }
           },
           "configurations": {
