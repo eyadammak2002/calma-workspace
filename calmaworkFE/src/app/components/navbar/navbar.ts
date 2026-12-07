@@ -1,4 +1,6 @@
 import { Component, Input, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, merge, timer } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -78,12 +80,25 @@ export class Navbar {
   protected readonly notificationsError = signal(false);
   protected readonly unreadCount = signal(0);
 
+  private menuOpen = false;
+
   constructor() {
-    if (this.isInscrit()) this.refreshUnreadCount();
+    // Quasi temps réel : interrogation régulière du compteur + rafraîchissement au retour sur l'onglet.
+    merge(timer(0, 10_000), fromEvent(document, 'visibilitychange'), fromEvent(window, 'focus'))
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        if (this.isInscrit() && !this.menuOpen && !document.hidden) this.refreshUnreadCount();
+      });
+  }
+
+  protected onMenuClosed(): void {
+    this.menuOpen = false;
+    this.refreshUnreadCount();
   }
 
   /** Charge l'historique persistant de l'utilisateur et le compteur non lu. */
   protected loadNotifications(): void {
+    this.menuOpen = true;
     this.notificationsError.set(false);
     this.notificationService.inbox().subscribe({
       next: (notifications) => {
@@ -134,8 +149,12 @@ export class Navbar {
 
   private refreshUnreadCount(): void {
     this.notificationService.unreadCount().subscribe({
-      next: (count) => this.unreadCount.set(count),
-      error: () => this.notificationsError.set(true),
+      next: (count) => {
+        if (!this.menuOpen) this.unreadCount.set(count);
+      },
+      error: () => {
+        /* échec silencieux : le prochain cycle réessaiera */
+      },
     });
   }
 }

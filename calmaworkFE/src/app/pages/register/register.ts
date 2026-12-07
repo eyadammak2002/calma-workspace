@@ -1,22 +1,50 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ApiError, PROFIL_OPTIONS, Profil, RegisterRequest, UserResponse } from '../../models/auth.models';
 import { AuthService } from '../../services/auth.service';
 import { Alert } from '../../shared/alert/alert';
+import { Logo } from '../../shared/logo/logo';
+
+interface ExtraField {
+  name: string;
+  label: string;
+  placeholder: string;
+  icon: string;
+  wide?: boolean;
+}
+
+/** Champs complémentaires affichés selon le profil (facultatifs ; non transmis au serveur pour l'instant). */
+const EXTRA_FIELDS: Record<Profil, readonly ExtraField[]> = {
+  ELEVE_SECONDAIRE: [
+    { name: 'etablissement', label: 'Établissement', placeholder: 'Lycée…', icon: 'school' },
+    { name: 'niveau', label: 'Niveau scolaire', placeholder: '2e année, Bac…', icon: 'stairs' },
+  ],
+  ETUDIANT: [
+    { name: 'etablissement', label: 'Université ou établissement', placeholder: 'Université…', icon: 'account_balance', wide: true },
+    { name: 'specialite', label: 'Spécialité', placeholder: 'Informatique…', icon: 'menu_book' },
+    { name: 'niveau', label: 'Niveau d\'études', placeholder: 'Licence 2, Master 1…', icon: 'stairs' },
+  ],
+  DEVELOPPEUR: [
+    { name: 'specialite', label: 'Spécialité', placeholder: 'Front-end, Data…', icon: 'terminal' },
+    { name: 'technologies', label: 'Technologies maîtrisées', placeholder: 'Angular, Java…', icon: 'code' },
+  ],
+  ENTREPRENEUR: [
+    { name: 'entreprise', label: 'Nom de l\'entreprise', placeholder: 'Ma société', icon: 'business' },
+    { name: 'secteur', label: 'Secteur d\'activité', placeholder: 'Numérique, conseil…', icon: 'category' },
+  ],
+};
 
 type FieldName = 'nom' | 'prenom' | 'email' | 'motDePasse' | 'profil' | 'emailParent';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, Alert],
+  imports: [ReactiveFormsModule, RouterLink, NgOptimizedImage, MatIconModule, MatProgressSpinnerModule, Alert, Logo],
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })
@@ -27,10 +55,19 @@ export class Register {
   /** /register?role=parent : compte parent (pas de profil à choisir). */
   protected readonly modeParent = inject(ActivatedRoute).snapshot.queryParamMap.get('role') === 'parent';
 
-  protected readonly profils = PROFIL_OPTIONS;
+  /** Élève du secondaire en premier, comme sur la maquette. */
+  protected readonly profils = [...PROFIL_OPTIONS].sort(
+    (a, b) => Number(b.value === 'ELEVE_SECONDAIRE') - Number(a.value === 'ELEVE_SECONDAIRE'),
+  );
+  protected readonly features = [
+    { icon: 'groups', label: 'Collaboration facilitée' },
+    { icon: 'event_available', label: 'Réservation en temps réel' },
+    { icon: 'bolt', label: 'Un espace inspirant' },
+  ] as const;
+  protected readonly googleUnavailable = signal(false);
   protected readonly profilIcons: Record<Profil, string> = {
-    ETUDIANT: 'school',
-    ELEVE_SECONDAIRE: 'auto_stories',
+    ETUDIANT: 'account_balance',
+    ELEVE_SECONDAIRE: 'school',
     DEVELOPPEUR: 'code',
     ENTREPRENEUR: 'business_center',
   };
@@ -42,6 +79,16 @@ export class Register {
     motDePasse: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
     profil: this.fb.control<Profil | ''>('', this.modeParent ? [] : Validators.required),
     emailParent: ['', [Validators.email, Validators.maxLength(150)]],
+  });
+
+  /** Champs complémentaires (facultatifs), réinitialisés à chaque changement de profil. */
+  protected readonly extrasForm = this.fb.group({
+    etablissement: [''], niveau: [''], specialite: [''], technologies: [''], entreprise: [''], secteur: [''],
+  });
+  private readonly profilChoisi = signal<Profil | null>(null);
+  protected readonly selectedExtras = computed(() => {
+    const profil = this.profilChoisi();
+    return profil ? EXTRA_FIELDS[profil] : null;
   });
 
   /** Le profil « élève du secondaire » exige l'e-mail d'un parent. */
@@ -85,6 +132,8 @@ export class Register {
     const control = this.form.controls.profil;
     control.setValue(profil);
     control.markAsDirty();
+    this.extrasForm.reset();
+    this.profilChoisi.set(profil);
     const mineur = profil === 'ELEVE_SECONDAIRE';
     this.eleveSecondaire.set(mineur);
     const parent = this.form.controls.emailParent;
@@ -105,6 +154,7 @@ export class Register {
     this.submitting.set(false);
     this.form.reset({ profil: '' });
     this.eleveSecondaire.set(false);
+    this.profilChoisi.set(null);
     void this.router.navigate(['/login'], { queryParams: { registered: '1', email: user.email } });
   }
 

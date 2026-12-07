@@ -35,7 +35,7 @@
              data-testid="search-button">
             <mat-icon aria-hidden="true">search</mat-icon>
           </a>
-          <button type="button" class="iconbtn" [matMenuTriggerFor]="notifMenu" (menuOpened)="loadNotifications()"
+          <button type="button" class="iconbtn" [matMenuTriggerFor]="notifMenu" (menuOpened)="loadNotifications()" (menuClosed)="onMenuClosed()"
                   aria-label="Notifications" data-testid="notifications-button">
             <mat-icon aria-hidden="true">notifications</mat-icon>
             @if (unreadCount() > 0) {

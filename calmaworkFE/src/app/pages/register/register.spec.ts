@@ -58,10 +58,10 @@ describe('Register', () => {
 
   it('propose quatre cartes de profil sélectionnables', () => {
     const cards = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="profil-option"]'));
-    const labels = cards.map((card) => card.querySelector('span')?.textContent?.trim());
+    const labels = cards.map((card) => card.querySelector('.profile__label')?.textContent?.trim());
     expect(labels).toEqual([
-      'Étudiant',
       'Élève du secondaire',
+      'Étudiant',
       'Développeur',
       'Entrepreneur',
     ]);

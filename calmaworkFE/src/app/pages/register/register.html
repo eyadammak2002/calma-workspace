@@ -1,125 +1,236 @@
-<section class="auth">
-  <div class="auth__card">
-    <div class="auth__head">
-      <h1>{{ modeParent ? 'Créer un compte parent' : 'Créer un compte' }}</h1>
-      <p>{{ modeParent ? 'Utilisez l\'adresse e-mail que votre enfant a indiquée lors de sa réservation.' : 'Choisissez votre profil pour accéder aux services adaptés.' }}</p>
+<div class="login">
+  <!-- Photo d'ambiance : identique à la page de connexion -->
+  <div class="login__media" aria-hidden="true">
+    <img ngSrc="images/1.JPG" alt="" fill priority sizes="(min-width: 960px) 70vw, 100vw" />
+  </div>
+  <svg class="login__wave" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path class="login__wave-fill" d="M0 70C260 150 520 190 820 170c240-16 440-70 620-150V220H0Z" />
+    <path class="login__wave-line" d="M0 52C260 132 520 172 820 152c240-16 440-70 620-150" />
+  </svg>
+
+  <!-- Partie gauche : présentation -->
+  <section class="intro" aria-labelledby="register-intro-title">
+    <a class="intro__logo" routerLink="/" aria-label="Calma WorkSpace, retour à l'accueil">
+      <app-logo />
+    </a>
+
+    <div class="intro__body">
+      <p class="intro__badge">
+        <span class="intro__badge-dot" aria-hidden="true"></span>
+        Rejoignez notre communauté
+      </p>
+
+      <p class="intro__title" id="register-intro-title">
+        <span class="nowrap">Créez votre</span>
+        <span class="intro__title-accent"><em>compte<svg class="intro__swoosh" viewBox="0 0 220 24"
+          aria-hidden="true" focusable="false"><path d="M4 18C60 4 150 2 216 14" /></svg></em></span>
+      </p>
+
+      <p class="intro__text intro__text--wide">
+        Accédez à un espace de coworking moderne, collaborez, apprenez et profitez d’un environnement conçu pour votre productivité.
+      </p>
+
+      <ul class="intro__features">
+        @for (feature of features; track feature.icon) {
+          <li class="feature">
+            <span class="feature__icon"><mat-icon aria-hidden="true">{{ feature.icon }}</mat-icon></span>
+            <span class="feature__label">{{ feature.label }}</span>
+          </li>
+        }
+      </ul>
     </div>
+  </section>
 
-    <form class="auth__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-      @if (errorMessage(); as message) {
-        <app-alert type="error" testId="error-message">{{ message }}</app-alert>
-      }
+  <!-- Partie droite : formulaire d'inscription -->
+  <section class="panel" aria-labelledby="register-title">
+    <div class="card">
+      <div class="card__emblem" aria-hidden="true"><app-logo markOnly /></div>
 
-      <div class="auth__row">
-        <mat-form-field>
-          <mat-label>Nom</mat-label>
-          <input matInput id="nom" type="text" formControlName="nom" autocomplete="family-name" />
-          <mat-error data-testid="nom-error">
-            @if (serverError('nom'); as msg) { {{ msg }} }
-            @else if (hasError('nom', 'required')) { Le nom est obligatoire. }
-            @else { Le nom ne doit pas dépasser 100 caractères. }
-          </mat-error>
-        </mat-form-field>
-
-        <mat-form-field>
-          <mat-label>Prénom</mat-label>
-          <input matInput id="prenom" type="text" formControlName="prenom" autocomplete="given-name" />
-          <mat-error data-testid="prenom-error">
-            @if (serverError('prenom'); as msg) { {{ msg }} }
-            @else if (hasError('prenom', 'required')) { Le prénom est obligatoire. }
-            @else { Le prénom ne doit pas dépasser 100 caractères. }
-          </mat-error>
-        </mat-form-field>
+      <div class="card__head">
+        <h1 id="register-title">{{ modeParent ? 'Créer un compte parent' : 'Créer un compte' }}</h1>
+        <p>{{ modeParent ? 'Utilisez l\'adresse e-mail que votre enfant a indiquée lors de sa réservation.' : 'Choisissez votre profil pour accéder aux services adaptés.' }}</p>
       </div>
 
-      <mat-form-field>
-        <mat-label>Email</mat-label>
-        <input matInput id="email" type="email" formControlName="email" autocomplete="email" inputmode="email" />
-        <mat-error data-testid="email-error">
-          @if (serverError('email'); as msg) { {{ msg }} }
-          @else if (hasError('email', 'required')) { L'email est obligatoire. }
-          @else if (hasError('email', 'email')) { L'email n'est pas valide. }
-          @else { L'email ne doit pas dépasser 150 caractères. }
-        </mat-error>
-      </mat-form-field>
+      <form class="form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        @if (errorMessage(); as message) {
+          <app-alert type="error" testId="error-message">{{ message }}</app-alert>
+        }
 
-      <mat-form-field>
-        <mat-label>Mot de passe</mat-label>
-        <input matInput id="motDePasse" [type]="hidePassword() ? 'password' : 'text'"
-               formControlName="motDePasse" autocomplete="new-password" />
-        <button mat-icon-button matSuffix type="button" (click)="hidePassword.set(!hidePassword())"
-                [attr.aria-label]="hidePassword() ? 'Afficher le mot de passe' : 'Masquer le mot de passe'"
-                [attr.aria-pressed]="!hidePassword()">
-          <mat-icon aria-hidden="true">{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
-        </button>
-        <mat-hint>8 caractères minimum</mat-hint>
-        <mat-error data-testid="motDePasse-error">
-          @if (serverError('motDePasse'); as msg) { {{ msg }} }
-          @else if (hasError('motDePasse', 'required')) { Le mot de passe est obligatoire. }
-          @else { Le mot de passe doit contenir entre 8 et 72 caractères. }
-        </mat-error>
-      </mat-form-field>
+        <div class="form__row">
+          <div class="field" [class.field--invalid]="showError('nom')">
+            <label class="field__label" for="nom">Nom *</label>
+            <div class="field__control">
+              <mat-icon class="field__icon" aria-hidden="true">person_outline</mat-icon>
+              <input id="nom" type="text" formControlName="nom" autocomplete="family-name" placeholder="Nom"
+                     [attr.aria-invalid]="showError('nom')" />
+            </div>
+            @if (showError('nom')) {
+              <p class="field__error" data-testid="nom-error">
+                @if (serverError('nom'); as msg) { {{ msg }} }
+                @else if (hasError('nom', 'required')) { Le nom est obligatoire. }
+                @else { Le nom ne doit pas dépasser 100 caractères. }
+              </p>
+            }
+          </div>
 
-      @if (!modeParent) {
-      <fieldset class="profile-picker" [class.profile-picker--invalid]="showError('profil')">
-        <legend>Choisissez votre profil</legend>
-        <p class="profile-picker__hint">Votre espace sera adapté à votre façon de travailler.</p>
-        <div class="profile-picker__options">
-          @for (profil of profils; track profil.value) {
-            <button
-              type="button"
-              class="profile-option"
-              [class.profile-option--selected]="form.controls.profil.value === profil.value"
-              [attr.aria-pressed]="form.controls.profil.value === profil.value"
-              [attr.data-profile]="profil.value"
-              data-testid="profil-option"
-              (click)="selectProfile(profil.value)"
-            >
-              <mat-icon aria-hidden="true">{{ profilIcons[profil.value] }}</mat-icon>
-              <span>{{ profil.label }}</span>
-              @if (form.controls.profil.value === profil.value) {
-                <mat-icon class="profile-option__check" aria-hidden="true">check_circle</mat-icon>
-              }
-            </button>
+          <div class="field" [class.field--invalid]="showError('prenom')">
+            <label class="field__label" for="prenom">Prénom *</label>
+            <div class="field__control">
+              <mat-icon class="field__icon" aria-hidden="true">person_outline</mat-icon>
+              <input id="prenom" type="text" formControlName="prenom" autocomplete="given-name" placeholder="Prénom"
+                     [attr.aria-invalid]="showError('prenom')" />
+            </div>
+            @if (showError('prenom')) {
+              <p class="field__error" data-testid="prenom-error">
+                @if (serverError('prenom'); as msg) { {{ msg }} }
+                @else if (hasError('prenom', 'required')) { Le prénom est obligatoire. }
+                @else { Le prénom ne doit pas dépasser 100 caractères. }
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="field" [class.field--invalid]="showError('email')">
+          <label class="field__label" for="email">Adresse e-mail *</label>
+          <div class="field__control">
+            <mat-icon class="field__icon" aria-hidden="true">mail_outline</mat-icon>
+            <input id="email" type="email" formControlName="email" autocomplete="email" inputmode="email"
+                   placeholder="nom@exemple.com" [attr.aria-invalid]="showError('email')" />
+          </div>
+          @if (showError('email')) {
+            <p class="field__error" data-testid="email-error">
+              @if (serverError('email'); as msg) { {{ msg }} }
+              @else if (hasError('email', 'required')) { L'email est obligatoire. }
+              @else if (hasError('email', 'email')) { L'email n'est pas valide. }
+              @else { L'email ne doit pas dépasser 150 caractères. }
+            </p>
           }
         </div>
-        @if (showError('profil')) {
-          <mat-error data-testid="profil-error">
-            @if (serverError('profil'); as msg) { {{ msg }} }
-            @else { Veuillez choisir un profil. }
-          </mat-error>
+
+        <div class="field" [class.field--invalid]="showError('motDePasse')">
+          <label class="field__label" for="motDePasse">Mot de passe *</label>
+          <div class="field__control">
+            <mat-icon class="field__icon" aria-hidden="true">lock_outline</mat-icon>
+            <input id="motDePasse" [type]="hidePassword() ? 'password' : 'text'" formControlName="motDePasse"
+                   autocomplete="new-password" placeholder="Votre mot de passe"
+                   [attr.aria-invalid]="showError('motDePasse')" />
+            <button type="button" class="field__toggle" (click)="hidePassword.set(!hidePassword())"
+                    [attr.aria-label]="hidePassword() ? 'Afficher le mot de passe' : 'Masquer le mot de passe'"
+                    [attr.aria-pressed]="!hidePassword()">
+              <mat-icon aria-hidden="true">{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+          </div>
+          @if (showError('motDePasse')) {
+            <p class="field__error" data-testid="motDePasse-error">
+              @if (serverError('motDePasse'); as msg) { {{ msg }} }
+              @else if (hasError('motDePasse', 'required')) { Le mot de passe est obligatoire. }
+              @else { Le mot de passe doit contenir entre 8 et 72 caractères. }
+            </p>
+          } @else {
+            <p class="field__hint">8 caractères minimum</p>
+          }
+        </div>
+
+        @if (!modeParent) {
+          <fieldset class="profiles" [class.profiles--invalid]="showError('profil')">
+            <legend class="profiles__legend">Choisissez votre profil</legend>
+            <p class="profiles__hint">Votre espace sera adapté à votre façon de travailler.</p>
+            <div class="profiles__grid">
+              @for (profil of profils; track profil.value) {
+                <button type="button" class="profile"
+                        [class.profile--selected]="form.controls.profil.value === profil.value"
+                        [attr.aria-pressed]="form.controls.profil.value === profil.value"
+                        [attr.data-profile]="profil.value" data-testid="profil-option"
+                        (click)="selectProfile(profil.value)">
+                  <mat-icon aria-hidden="true">{{ profilIcons[profil.value] }}</mat-icon>
+                  <span class="profile__label">{{ profil.label }}</span>
+                  @if (form.controls.profil.value === profil.value) {
+                    <mat-icon class="profile__check" aria-hidden="true">check_circle</mat-icon>
+                  }
+                </button>
+              }
+            </div>
+            @if (showError('profil')) {
+              <p class="field__error" data-testid="profil-error">
+                @if (serverError('profil'); as msg) { {{ msg }} }
+                @else { Veuillez choisir un profil. }
+              </p>
+            }
+          </fieldset>
+
+          <!-- Champs propres au profil choisi -->
+          @if (selectedExtras(); as extras) {
+            <div class="extras" [formGroup]="extrasForm" data-testid="profil-extras">
+              <p class="extras__title">Parlez-nous de vous <span class="field__hint">(facultatif)</span></p>
+              @for (f of extras; track f.name) {
+                <div class="field" [class.field--wide]="f.wide">
+                  <label class="field__label" [for]="'extra-' + f.name">{{ f.label }}</label>
+                  <div class="field__control">
+                    <mat-icon class="field__icon" aria-hidden="true">{{ f.icon }}</mat-icon>
+                    <input [id]="'extra-' + f.name" type="text" [formControlName]="f.name" maxlength="100"
+                           [placeholder]="f.placeholder" autocomplete="off" />
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (eleveSecondaire()) {
+            <div class="field" [class.field--invalid]="showError('emailParent')">
+              <label class="field__label" for="emailParent">E-mail de votre parent ou tuteur légal *</label>
+              <div class="field__control">
+                <mat-icon class="field__icon" aria-hidden="true">family_restroom</mat-icon>
+                <input id="emailParent" type="email" formControlName="emailParent" inputmode="email"
+                       autocomplete="off" placeholder="parent@exemple.com" data-testid="emailParent-input" />
+              </div>
+              @if (showError('emailParent')) {
+                <p class="field__error" data-testid="emailParent-error">
+                  @if (serverError('emailParent'); as msg) { {{ msg }} }
+                  @else if (hasError('emailParent', 'required')) { L'e-mail du parent est obligatoire. }
+                  @else { Saisissez une adresse e-mail valide. }
+                </p>
+              } @else {
+                <p class="field__hint">Votre parent recevra un e-mail pour choisir son mot de passe et suivre vos réservations.</p>
+              }
+            </div>
+          }
         }
-      </fieldset>
+
+        <button type="submit" class="btn-primary" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+          @if (submitting()) {
+            <mat-progress-spinner class="btn-primary__spinner" mode="indeterminate" [diameter]="20" aria-hidden="true" />
+            <span>Création en cours…</span>
+          } @else {
+            <mat-icon class="btn-primary__lead" aria-hidden="true">person_add_alt</mat-icon>
+            <span>Créer mon compte</span>
+            <span class="btn-primary__arrow" aria-hidden="true"><mat-icon>arrow_forward</mat-icon></span>
+          }
+        </button>
+      </form>
+
+      @if (!modeParent) {
+        <div class="divider" aria-hidden="true"><span>ou</span></div>
+
+        <button type="button" class="btn-google" (click)="googleUnavailable.set(true)">
+          <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/>
+            <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/>
+            <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.100-13.5-9.800l-7.9 6.1C6.500 42.600 14.600 48 24 48z"/>
+          </svg>
+          Continuer avec Google
+        </button>
+        @if (googleUnavailable()) {
+          <p class="field__hint" role="status" style="margin-top: 0.5rem; text-align: center">
+            La connexion avec Google n'est pas encore disponible.
+          </p>
+        }
       }
 
-      @if (eleveSecondaire()) {
-        <mat-form-field>
-          <mat-label>E-mail de votre parent ou tuteur légal</mat-label>
-          <input matInput id="emailParent" type="email" formControlName="emailParent" inputmode="email"
-                 autocomplete="off" placeholder="parent@exemple.com" data-testid="emailParent-input" />
-          <mat-hint>Votre parent recevra un e-mail pour choisir son mot de passe et suivre vos réservations.</mat-hint>
-          <mat-error data-testid="emailParent-error">
-            @if (serverError('emailParent'); as msg) { {{ msg }} }
-            @else if (hasError('emailParent', 'required')) { L'e-mail du parent est obligatoire. }
-            @else { Saisissez une adresse e-mail valide. }
-          </mat-error>
-        </mat-form-field>
+      @if (!modeParent) {
+        <p class="card__switch-line">Vous êtes parent ? <a href="/register?role=parent">Créer un compte parent</a></p>
       }
-
-      <button mat-flat-button type="submit" class="auth__submit" [disabled]="submitting()"
-              [attr.aria-busy]="submitting()">
-        @if (submitting()) {
-          <mat-progress-spinner class="auth__spinner" mode="indeterminate" [diameter]="18" aria-hidden="true" />
-          Création en cours…
-        } @else {
-          Créer mon compte
-        }
-      </button>
-    </form>
-
-    @if (!modeParent) {
-    <p class="auth__switch">Vous êtes parent ? <a href="/register?role=parent">Créer un compte parent</a></p>
-    }
-    <p class="auth__switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
-  </div>
-</section>
+      <p class="card__switch-line">Vous avez déjà un compte ? <a routerLink="/login">Se connecter →</a></p>
+    </div>
+  </section>
+</div>

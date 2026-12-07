@@ -66,6 +66,7 @@ export const routes: Routes = [
   {
     path: 'register',
     loadComponent: () => import('./pages/register/register').then((m) => m.Register),
+    data: { publicLayout: true },
     title: 'Créer un compte - Calma WorkSpace',
   },
   // Routes protégées : ajouter canActivate: [authGuard] (US03 : data + guard de rôle si besoin)
