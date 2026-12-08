@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -40,6 +40,8 @@ const EXTRA_FIELDS: Record<Profil, readonly ExtraField[]> = {
   ],
 };
 
+declare const google: any; // Google Identity Services (script chargé à la demande)
+
 type FieldName = 'nom' | 'prenom' | 'email' | 'motDePasse' | 'profil' | 'emailParent';
 
 @Component({
@@ -64,7 +66,11 @@ export class Register {
     { icon: 'event_available', label: 'Réservation en temps réel' },
     { icon: 'bolt', label: 'Un espace inspirant' },
   ] as const;
-  protected readonly googleUnavailable = signal(false);
+  protected readonly googleEnabled = signal(false);
+  protected readonly googleChecked = signal(false);
+  private readonly googleHost = viewChild<ElementRef<HTMLElement>>('googleBtn');
+  private googleClientId = '';
+  private googleRendered = false;
   protected readonly profilIcons: Record<Profil, string> = {
     ETUDIANT: 'account_balance',
     ELEVE_SECONDAIRE: 'school',
@@ -98,6 +104,71 @@ export class Register {
   /** Affichage du mot de passe en clair (bouton œil). */
   protected readonly hidePassword = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
+
+  constructor() {
+    if (this.modeParent) return;
+    this.authService.googleClientId().subscribe((id) => {
+      this.googleClientId = id;
+      this.googleEnabled.set(id !== '');
+      this.googleChecked.set(true);
+    });
+    effect(() => {
+      const host = this.googleHost();
+      if (host && this.googleClientId && !this.googleRendered) {
+        this.googleRendered = true;
+        this.loadGoogleScript().then(() => this.renderGoogleButton(host.nativeElement));
+      }
+    });
+  }
+
+  private loadGoogleScript(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      if (typeof google !== 'undefined' && google.accounts) { resolve(); return; }
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('gsi'));
+      document.head.appendChild(script);
+    }).catch(() => this.errorMessage.set('Impossible de charger la connexion Google. Réessayez plus tard.'));
+  }
+
+  private renderGoogleButton(host: HTMLElement): void {
+    if (typeof google === 'undefined' || !google.accounts) return;
+    google.accounts.id.initialize({
+      client_id: this.googleClientId,
+      callback: (response: { credential: string }) => this.onGoogleCredential(response.credential),
+    });
+    google.accounts.id.renderButton(host, {
+      type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with',
+      logo_alignment: 'left', locale: 'fr', width: Math.min(Math.max(host.clientWidth, 200), 400),
+    });
+  }
+
+  /** Jeton Google reçu : connexion, ou création du compte avec le profil choisi dans le formulaire. */
+  private onGoogleCredential(credential: string): void {
+    this.errorMessage.set(null);
+    this.submitting.set(true);
+    const raw = this.form.getRawValue();
+    this.authService.loginWithGoogle({
+      credential,
+      profil: raw.profil || undefined,
+      emailParent: this.eleveSecondaire() && raw.emailParent.trim() ? raw.emailParent.trim() : undefined,
+    }).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        void this.router.navigateByUrl(this.homeUrl());
+      },
+      error: (error: HttpErrorResponse) => this.onError(error),
+    });
+  }
+
+  private homeUrl(): string {
+    switch (this.authService.currentUser()?.role) {
+      case 'PARENT': return '/parent/dashboard';
+      default: return '/accueil';
+    }
+  }
 
   protected onSubmit(): void {
     this.errorMessage.set(null);
@@ -181,6 +252,11 @@ export class Register {
       if (!mapped) {
         this.errorMessage.set(body?.message ?? 'La demande est invalide.');
       }
+      return;
+    }
+
+    if (error.status === 401) {
+      this.errorMessage.set(body?.message ?? 'Connexion Google refusée.');
       return;
     }
 

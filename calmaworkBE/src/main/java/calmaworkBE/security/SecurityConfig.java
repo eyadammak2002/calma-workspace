@@ -50,8 +50,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // préflight CORS
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
-                                "/api/auth/parent/activation").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/parent/invitation/*").permitAll()
+                                "/api/auth/parent/activation", "/api/auth/google").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/parent/invitation/*", "/api/auth/google/config").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/salles", "/api/public/tarifs").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/salles/*/photos/*/content").permitAll()
                         // Cloisonnement par préfixe d'URL (complété par @PreAuthorize sur les contrôleurs)

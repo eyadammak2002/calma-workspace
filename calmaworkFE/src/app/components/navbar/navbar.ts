@@ -84,7 +84,7 @@ export class Navbar {
 
   constructor() {
     // Quasi temps réel : interrogation régulière du compteur + rafraîchissement au retour sur l'onglet.
-    merge(timer(0, 10_000), fromEvent(document, 'visibilitychange'), fromEvent(window, 'focus'))
+    merge(timer(0, 5_000), fromEvent(document, 'visibilitychange'), fromEvent(window, 'focus'))
       .pipe(takeUntilDestroyed())
       .subscribe(() => {
         if (this.isInscrit() && !this.menuOpen && !document.hidden) this.refreshUnreadCount();

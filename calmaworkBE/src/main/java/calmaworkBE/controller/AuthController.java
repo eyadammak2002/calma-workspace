@@ -1,6 +1,9 @@
 package calmaworkBE.controller;
 
+import calmaworkBE.dto.GoogleLoginRequest;
 import calmaworkBE.dto.LoginRequest;
+import calmaworkBE.service.impl.GoogleAuthService;
+import java.util.Map;
 import calmaworkBE.dto.ParentActivationRequest;
 import calmaworkBE.dto.ParentInvitationInfo;
 import calmaworkBE.service.impl.ParentLiaisonService;
@@ -31,6 +34,7 @@ public class AuthController {
     private final UserService userService;
     private final AuthService authService;
     private final ParentLiaisonService parentLiaison;
+    private final GoogleAuthService googleAuth;
 
     /** Public. */
     @PostMapping("/register")
@@ -55,6 +59,18 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    /** Public. Client ID Google (vide si la connexion Google n'est pas configurée). */
+    @GetMapping("/google/config")
+    public Map<String, String> googleConfig() {
+        return Map.of("clientId", googleAuth.clientId());
+    }
+
+    /** Public. Connexion ou inscription avec un jeton d'identité Google. */
+    @PostMapping("/google")
+    public LoginResponse google(@Valid @RequestBody GoogleLoginRequest request) {
+        return googleAuth.login(request);
     }
 
     /** Authentifié. Révoque le token présenté. */

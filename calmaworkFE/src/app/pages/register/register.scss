@@ -1029,3 +1029,15 @@
     transform: scale(0.4);
   }
 }
+
+.google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.btn-google:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}

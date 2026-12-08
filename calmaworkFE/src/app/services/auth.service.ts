@@ -47,6 +47,20 @@ export class AuthService {
       .pipe(tap((response) => this.startSession(response)));
   }
 
+  /** Client ID Google configuré côté serveur ('' si la connexion Google n'est pas activée). */
+  googleClientId(): Observable<string> {
+    return this.http
+      .get<{ clientId: string }>(`${API_BASE_URL}/auth/google/config`)
+      .pipe(map((r) => r.clientId ?? ''), catchError(() => of('')));
+  }
+
+  /** Connexion (ou création de compte) avec le jeton d'identité Google. */
+  loginWithGoogle(request: { credential: string; profil?: string; emailParent?: string }): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${API_BASE_URL}/auth/google`, request)
+      .pipe(tap((response) => this.startSession(response)));
+  }
+
   /**
    * Révoque le token côté serveur puis termine la session locale.
    * La session locale est terminée même si le serveur est injoignable ou répond une erreur.
