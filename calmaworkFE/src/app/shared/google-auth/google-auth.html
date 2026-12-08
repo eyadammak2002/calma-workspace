@@ -1,0 +1,50 @@
+@if (enabled()) {
+  <div class="ga">
+    @if (errorMessage(); as message) {
+      <app-alert type="error" testId="google-error">{{ message }}</app-alert>
+    }
+
+    @if (pendingCredential()) {
+      <!-- Nouveau compte Google : le profil est obligatoire -->
+      <div class="ga__profile" role="group" aria-labelledby="ga-title" data-testid="google-profile-step">
+        <p class="ga__title" id="ga-title">Dernière étape : choisissez votre profil</p>
+        <p class="ga__hint">Votre espace sera adapté à votre façon de travailler.</p>
+        <div class="ga__grid">
+          @for (profil of profils; track profil.value) {
+            <button type="button" class="ga__card" [class.ga__card--selected]="selectedProfil() === profil.value"
+                    [attr.aria-pressed]="selectedProfil() === profil.value" (click)="choose(profil.value)">
+              <mat-icon aria-hidden="true">{{ profilIcons[profil.value] }}</mat-icon>
+              <span class="ga__label">{{ profil.label }}</span>
+              @if (selectedProfil() === profil.value) {
+                <mat-icon class="ga__check" aria-hidden="true">check_circle</mat-icon>
+              }
+            </button>
+          }
+        </div>
+        @if (profilError(); as msg) { <p class="ga__error">{{ msg }}</p> }
+
+        @if (selectedProfil() === 'ELEVE_SECONDAIRE') {
+          <label class="ga__field" for="ga-parent">E-mail de votre parent ou tuteur légal *</label>
+          <input id="ga-parent" class="ga__input" type="email" inputmode="email" autocomplete="off"
+                 placeholder="parent@exemple.com" [value]="emailParent()" (input)="setParentEmail($event)" />
+          @if (parentError(); as msg) { <p class="ga__error">{{ msg }}</p> }
+        }
+
+        <div class="ga__actions">
+          <button type="button" class="ga__btn ga__btn--ghost" (click)="cancel()" [disabled]="submitting()">Annuler</button>
+          <button type="button" class="ga__btn" (click)="confirm()" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+            @if (submitting()) {
+              <mat-progress-spinner mode="indeterminate" [diameter]="18" aria-hidden="true" />
+            }
+            Créer mon compte
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="ga__button" #googleBtn data-testid="google-button"></div>
+      @if (submitting()) {
+        <p class="ga__hint" role="status">Connexion en cours…</p>
+      }
+    }
+  </div>
+}

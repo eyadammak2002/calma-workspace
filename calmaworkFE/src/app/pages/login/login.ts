@@ -9,6 +9,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiError } from '../../models/auth.models';
 import { AuthService } from '../../services/auth.service';
 import { Alert } from '../../shared/alert/alert';
+import { GoogleAuth } from '../../shared/google-auth/google-auth';
 import { Logo } from '../../shared/logo/logo';
 import { CONTACT } from '../landing/landing.data';
 
@@ -16,7 +17,7 @@ type FieldName = 'email' | 'motDePasse';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, NgOptimizedImage, MatIconModule, MatProgressSpinnerModule, Alert, Logo],
+  imports: [ReactiveFormsModule, RouterLink, NgOptimizedImage, MatIconModule, MatProgressSpinnerModule, Alert, Logo, GoogleAuth],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

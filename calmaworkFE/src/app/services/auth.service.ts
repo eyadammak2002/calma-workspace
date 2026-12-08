@@ -54,7 +54,7 @@ export class AuthService {
       .pipe(map((r) => r.clientId ?? ''), catchError(() => of('')));
   }
 
-  /** Connexion (ou création de compte) avec le jeton d'identité Google. */
+  /** Connexion (ou création de compte, profil requis) avec le jeton d'identité Google. */
   loginWithGoogle(request: { credential: string; profil?: string; emailParent?: string }): Observable<LoginResponse> {
     return this.http
       .post<LoginResponse>(`${API_BASE_URL}/auth/google`, request)

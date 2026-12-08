@@ -52,6 +52,8 @@ describe('Register', () => {
     http = TestBed.inject(HttpTestingController);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
+    // Config Google : non configurée dans les tests, le bouton reste masqué
+    http.match((r) => r.url.endsWith('/auth/google/config')).forEach((r) => r.flush({ clientId: '' }));
   });
 
   afterEach(() => http.verify());

@@ -23,8 +23,9 @@ import java.util.UUID;
 
 /**
  * Connexion / inscription avec Google : le frontend envoie le jeton d'identité Google, vérifié ici auprès de Google
- * (signature, audience = notre client ID, e-mail vérifié). Le compte existant est connecté ; sinon il est créé avec
- * les mêmes règles que l'inscription classique. Le rôle reste INSCRIT/PARENT : jamais de rôle interne via Google.
+ * (audience = notre client ID, e-mail vérifié). Compte existant : connexion. Nouveau compte : le profil est
+ * obligatoire (400 « profil » tant qu'il manque), puis création avec les règles de l'inscription classique.
+ * Le rôle reste INSCRIT/PARENT : jamais de rôle interne via Google.
  */
 @Service
 public class GoogleAuthService {
@@ -76,7 +77,7 @@ public class GoogleAuthService {
 
     private User creer(String email, Map<String, Object> claims, GoogleLoginRequest request) {
         if (request.profil() == null) {
-            throw new BusinessValidationException("profil", "Choisissez votre profil pour créer votre compte avec Google");
+            throw new BusinessValidationException("profil", "Choisissez votre profil pour créer votre compte");
         }
         String prenom = texte(claims.get("given_name"), texte(claims.get("name"), "Utilisateur"));
         String nom = texte(claims.get("family_name"), prenom);

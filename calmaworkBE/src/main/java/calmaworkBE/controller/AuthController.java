@@ -67,7 +67,7 @@ public class AuthController {
         return Map.of("clientId", googleAuth.clientId());
     }
 
-    /** Public. Connexion ou inscription avec un jeton d'identité Google. */
+    /** Public. Connexion ou inscription avec un jeton d'identité Google (profil requis pour un nouveau compte). */
     @PostMapping("/google")
     public LoginResponse google(@Valid @RequestBody GoogleLoginRequest request) {
         return googleAuth.login(request);

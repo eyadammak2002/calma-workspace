@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
  * Corps de POST /api/auth/google.
  *
  * @param credential  jeton d'identité (JWT) délivré par Google Identity Services
- * @param profil      requis uniquement pour créer un nouveau compte
+ * @param profil      requis uniquement pour créer un nouveau compte (sinon 400 « profil »)
  * @param emailParent requis pour un nouveau compte « élève du secondaire »
  */
 public record GoogleLoginRequest(
